@@ -5,6 +5,8 @@
 Please use [private vulnerability reporting](https://github.com/KienNT792/testferry/security/advisories/new) and not a
 public issue. Do not include real data, names or credentials.
 
+If that page is not available, open an issue that only asks for a private contact, without any details.
+
 Only the latest version gets fixes.
 
 ## What testferry does
