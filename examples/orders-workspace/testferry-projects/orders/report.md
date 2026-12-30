@@ -5,6 +5,8 @@
 | Measure | Value |
 | --- | --- |
 | Endpoints with cases | 1 of 3 (33%) |
+| Endpoints left out with a reason | 0 |
+| Places that may hide an endpoint | 0 |
 | Cases passed | 0 of 11 |
 | Cases failed | 0 |
 | Cases not run | 11 |

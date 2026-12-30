@@ -54,10 +54,11 @@ type.
 
 Some decisions belong to a person. testferry stops until they are in `approvals.json`:
 
-| Key         | Example                  | Meaning                                                         |
-| ----------- | ------------------------ | --------------------------------------------------------------- |
-| `templates` | `true`                   | the templates produce what the team writes by hand              |
-| `fakes`     | `["PRC_CANCEL_ORDER"]`   | this routine of the init schema is a fake, and that is accepted |
-| `lost`      | `["OrderCreate.A4"]`     | this assertion of the old test is given up                      |
-| `observed`  | `["OrderCreate.100005"]` | the expected values of this case came from the running service  |
-| `dbTables`  | `["ACCOUNT"]`            | the agent may read this table through `dbquery`                 |
+| Key         | Example                       | Meaning                                                                                |
+| ----------- | ----------------------------- | -------------------------------------------------------------------------------------- |
+| `templates` | `true`                        | the templates produce what the team writes by hand                                     |
+| `fakes`     | `["PRC_CANCEL_ORDER"]`        | this routine of the init schema is a fake, and that is accepted                        |
+| `lost`      | `["OrderCreate.A4"]`          | this assertion of the old test is given up                                             |
+| `observed`  | `["OrderCreate.100005"]`      | the expected values of this case came from the running service                         |
+| `dbTables`  | `["ACCOUNT"]`                 | the agent may read this table through `dbquery`                                        |
+| `ignored`   | `{"GET /ping": "monitoring"}` | this endpoint needs no test, or this place hides none. See [The whole API](explore.md) |

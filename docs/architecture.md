@@ -20,6 +20,7 @@ lies in JSON files that people can read and review.
 | `cli.js`, `paths.js`                      | command line, exit codes, location of workspace and data               |
 | `repos.js`, `pairs.js`, `pair.js`         | find repositories, store pairs with their evidence, commands for pairs |
 | `sql.js`, `java.js`                       | read SQL and Java text                                                 |
+| `api.js`, `explore.js`                    | the whole API, open places, comparison with OpenAPI                    |
 | `trace.js`, `shape.js`                    | calls of an endpoint, JSON shapes, exceptions, unfinished code         |
 | `old-tests.js`                            | find old tests and their assertions                                    |
 | `design.js`                               | test conditions                                                        |

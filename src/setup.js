@@ -198,6 +198,8 @@ const setupCommands = {
         .map(([k, v]) => `${v} ${k}`)
         .join(', ')}. ${rows.filter((r) => !r.tests).length} without an old test.`,
     );
+    if (pr.api.open.length)
+      console.log(`WARN  ${pr.api.open.length} places may hide more endpoints. Run: ${pr.cmd('explore')}`);
     const miss = {};
     rows.forEach((r) =>
       r.missing.forEach((m) => {

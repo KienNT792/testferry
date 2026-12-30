@@ -9,7 +9,7 @@ const squash = (t) => t.replace(/\s+/g, '');
 // Fingerprint of everything an endpoint runs through: methods, SQL objects and data types.
 function fingerprint(pr, e, t = trace(pr.java, e.method)) {
   const notes = new Map();
-  for (const x of [returnType(e.method), ...parameters(e.method).map((p) => p.type)])
+  for (const x of [returnType(e.signature), ...parameters(e.signature).map((p) => p.type)])
     if (x) shape(pr.java, x, {}, [], notes);
   const o = {};
   for (const m of t.methods)
@@ -40,7 +40,7 @@ function changes(pr) {
   const cases = pr.names().map((n) => ({ n, endpoint: json(pr.caseFile(n)).endpoint }));
   const r = { first, ready: [], waiting: [], changed: [], removed: [] };
   for (const c of cases) {
-    const e = pr.endpoints.find((x) => `${x.verb} ${x.path}` === c.endpoint);
+    const e = pr.api.all.find((x) => x.key === c.endpoint);
     if (!e) {
       r.removed.push(c);
       continue;

@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-30
+
+### Added
+
+- `explore` lists the whole API with its tests in `apis.md`, and names every place that may hide an endpoint.
+- `explore --openapi <file>` compares the code with an OpenAPI file. OpenAPI files inside the service are read as well.
+- `extraEndpoints` in `config.json` adds endpoints by hand. `ignored` in `approvals.json` leaves one out with a reason.
+- `next` closes the holes in the list before it starts new tests. `report` shows what is left out.
+- The work packet shows the context path of the service.
+
+### Fixed
+
+- Mappings with several paths became one wrong path. Mappings with several methods kept only the first one.
+- Paths with settings such as `${api.path}`, inherited endpoints, own controller annotations and interfaces of interfaces
+  were wrong or missing.
+- Class annotations with braces, for example `produces = {...}`, were cut off, so the endpoints were missing.
+- A path with an unknown constant was shown without this part. It is now an open place.
+
 ## [0.5.0] - 2026-12-30
 
 ### Added
@@ -40,6 +58,7 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/KienNT792/testferry/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/KienNT792/testferry/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/KienNT792/testferry/releases/tag/v0.4.0

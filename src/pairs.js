@@ -3,7 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const { read, isFile, fail, write, uniq, walk } = require('./util');
 const { closeParen, splitTop } = require('./sql');
-const { Java, endpoints, servesPath, strings } = require('./java');
+const { Java, servesPath, strings } = require('./java');
+const { endpoints } = require('./api');
 const { PROJECTS } = require('./paths');
 
 // pairs.json says which component test repository belongs to which service. It is the only place for these
@@ -57,14 +58,18 @@ function oldPair(config) {
   };
 }
 
-// Every URL path that a test repository mentions: in calls, constants and data files.
 const DATA = ['.csv', '.json', '.properties', '.yml', '.yaml', '.feature', '.xml'];
 const MAX_FILE = 500000;
-function testPaths(dir) {
+const urlPaths = (texts) =>
+  uniq(
+    texts.flatMap((t) =>
+      [...t.replace(/https?:\/\/[^/\s"']+/g, '').matchAll(/(?:\/[\w{}.$:%~-]+)+/g)].map((m) => m[0]),
+    ),
+  );
+// Only what the tests pass to a call such as get(...) or post(...).
+function calledPaths(java) {
   const texts = [];
-  const java = new Java(dir);
-  for (const t of java.types) {
-    texts.push(...strings(t.code), ...Object.values(t.constants).map((e) => java.str(e, t, 0, '{x}')));
+  for (const t of java.types)
     for (const m of t.methods)
       for (const c of m.skel.matchAll(/\.\s*(?:get|post|put|delete|patch|request|url|uri)\s*\(/gi)) {
         const open = c.index + c[0].length - 1;
@@ -72,13 +77,17 @@ function testPaths(dir) {
         for (const [a] of splitTop(m.body.slice(open + 1, close), m.skel.slice(open + 1, close)))
           texts.push(java.str(a, t, 0, '{x}'));
       }
-  }
+  return urlPaths(texts);
+}
+// Every URL path that a test repository mentions: in calls, constants and data files.
+function testPaths(dir) {
+  const java = new Java(dir);
+  const texts = java.types.flatMap((t) => [
+    ...strings(t.code),
+    ...Object.values(t.constants).map((e) => java.str(e, t, 0, '{x}')),
+  ]);
   for (const f of walk(dir, DATA)) if (fs.statSync(f).size <= MAX_FILE) texts.push(read(f));
-  return uniq(
-    texts.flatMap((t) =>
-      [...t.replace(/https?:\/\/[^/\s"']+/g, '').matchAll(/(?:\/[\w{}.$:%~-]+)+/g)].map((m) => m[0]),
-    ),
-  );
+  return uniq([...calledPaths(java), ...urlPaths(texts)]);
 }
 // Endpoints of the service that the tests call. This proves a pair better than the names of the folders.
 function called(paths, eps) {
@@ -161,6 +170,7 @@ module.exports = {
   savePairs,
   isConfirmed,
   oldPair,
+  calledPaths,
   testPaths,
   called,
   evidence,

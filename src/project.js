@@ -4,7 +4,8 @@ const path = require('path');
 const { PLACEHOLDER, UserError, posix, read, isFile, fail, write, walk } = require('./util');
 const { WS, PROJECTS, CMD, projectNames } = require('./paths');
 const { loadSchema, Schema } = require('./sql');
-const { Java, pathKey, endpoints } = require('./java');
+const { Java, pathKey } = require('./java');
+const { inventory } = require('./api');
 const { PAIRS, FIELDS, loadPairs, isConfirmed, oldPair } = require('./pairs');
 
 function json(f) {
@@ -78,7 +79,21 @@ class Project {
     return (this._db ??= this.cfg.db ? loadSchema(this.need('db')) : new Schema([]));
   }
   get endpoints() {
-    return (this._ep ??= endpoints(this.java));
+    return this.api.all.filter((e) => !e.ignored);
+  }
+  // The whole HTTP API, with what a person left out and with the places that testferry cannot read.
+  get api() {
+    if (this._api) return this._api;
+    const files = [].concat(this.cfg.openapi || []).map((f) => path.resolve(WS, f));
+    for (const f of files) if (!isFile(f)) fail(`${this.conf}: "openapi" does not exist: ${this.rel(f)}`);
+    const api = inventory(this.java, {
+      extra: this.cfg.extraEndpoints,
+      ignored: this.approvals().ignored,
+      openapi: files,
+      rel: (f) => this.rel(f),
+    });
+    if (api.problems.length) fail(`${this.conf}: ${api.problems.join('\n')}`);
+    return (this._api = api);
   }
   endpoint(q) {
     const m = /^(GET|POST|PUT|DELETE|PATCH)\s+(\S+)$/i.exec(q.trim());
@@ -88,12 +103,14 @@ class Project {
         : `${e.method.type.name}#${e.method.name}` === q,
     );
     if (!l.length) {
+      const out = this.api.all.find((e) => m && e.ignored && e.key === `${m[1].toUpperCase()} ${m[2]}`);
+      if (out) fail(`${out.key} is left out in approvals.json: ${out.ignored}`);
       const near = this.endpoints
         .filter((e) => m && pathKey(e.path).split('/').pop() === pathKey(m[2]).split('/').pop())
         .slice(0, 5)
         .map((e) => `${e.verb} ${e.path}`);
       fail(
-        `Endpoint not found: ${q}${near.length ? `. Close: ${near.join(', ')}` : `. Run: ${this.cmd('plan')}`}`,
+        `Endpoint not found: ${q}${near.length ? `. Close: ${near.join(', ')}` : `. Run: ${this.cmd('explore')}`}`,
       );
     }
     return l[0];
@@ -138,6 +155,7 @@ class Project {
       lost: [],
       observed: [],
       dbTables: [],
+      ignored: {},
       ...(isFile(f) ? json(f) : {}),
     };
   }
@@ -170,7 +188,7 @@ class Project {
 }
 const hash = (t) => require('crypto').createHash('sha1').update(t).digest('hex').slice(0, 12);
 const caseName = (e) =>
-  e.method.type.name.replace(/(Rest)?Controller(Impl)?$/, '') +
+  (e.owner || e.method.type).name.replace(/(Rest)?Controller(Impl)?$/, '') +
   e.method.name[0].toUpperCase() +
   e.method.name.slice(1);
 

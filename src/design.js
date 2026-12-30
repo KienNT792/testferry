@@ -108,7 +108,7 @@ function bodyConditions(java, typeName, prefix = '', depth = 0, seen = []) {
 function design(java, endpoint, trace) {
   const list = [];
   const warnings = [];
-  const params = parameters(endpoint.method);
+  const params = parameters(endpoint.signature || endpoint.method);
   for (const p of params) {
     const item = requestName(p);
     const has = (a) => p.annotations.some((x) => new RegExp(`@${a}\\b`).test(x));

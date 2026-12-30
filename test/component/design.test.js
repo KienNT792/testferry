@@ -1,7 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { Java, endpoints } = require('../../src/java');
+const { Java } = require('../../src/java');
+const { endpoints } = require('../../src/api');
 const { trace } = require('../../src/trace');
 const { fieldConditions, design, uncovered } = require('../../src/design');
 const { javaFolder } = require('../support/workspace');

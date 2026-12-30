@@ -102,7 +102,7 @@ function createProject(name, p, like) {
   else for (const [f, t] of Object.entries(SAMPLE_TEMPLATES)) write(path.join(dir, f), t);
   write(
     path.join(dir, 'approvals.json'),
-    `${JSON.stringify({ templates: false, fakes: [], lost: [], observed: [], dbTables: [] }, null, 2)}\n`,
+    `${JSON.stringify({ templates: false, fakes: [], lost: [], observed: [], dbTables: [], ignored: {} }, null, 2)}\n`,
   );
 }
 

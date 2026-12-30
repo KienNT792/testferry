@@ -29,6 +29,6 @@ body:
     id: versions
     attributes:
       label: Versions
-      placeholder: testferry 0.5.0, Node.js 22, Windows 11
+      placeholder: testferry 0.6.0, Node.js 22, Windows 11
     validations:
       required: true

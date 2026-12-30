@@ -36,6 +36,7 @@ function report(pr) {
   const by = (r) => cases.filter((x) => x.s.result === r).length;
   const basis = (c) => (c.oldTest ? `old test ${[].concat(c.oldTest).join(', ')}` : c.expected.from);
   const untested = endpoints.filter((x) => !tested.has(x.key)).map((x) => x.key);
+  const left = pr.api.all.filter((e) => e.ignored);
   const open = suites.filter((s) => placeholders(s.spec).length).map((s) => s.n);
   const lines = [
     `# Test report: ${pr.name}`,
@@ -49,6 +50,8 @@ function report(pr) {
           'Endpoints with cases',
           `${endpoints.length - untested.length} of ${endpoints.length} (${percent(endpoints.length - untested.length, endpoints.length)})`,
         ],
+        ['Endpoints left out with a reason', left.length],
+        ['Places that may hide an endpoint', pr.api.open.length],
         ['Cases passed', `${by('PASSED')} of ${cases.length}`],
         ['Cases failed', by('FAILED')],
         ['Cases not run', by('NOT RUN')],
@@ -74,6 +77,8 @@ function report(pr) {
     '## Residual risks',
     '',
     ...[
+      ...pr.api.open.map((o) => `- ${o.key} (${o.at}) may be an endpoint that is missing here: ${o.why}.`),
+      ...left.map((e) => `- ${e.key} is left out: ${e.ignored}`),
       ...ok.observed.map(
         (x) => `- ${x}: the expected values come from the running service, not from a specification.`,
       ),

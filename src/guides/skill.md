@@ -26,6 +26,7 @@ Run it in `{WS}`: `{CMD} <command>`
 | see which tests are outdated                   | `changes -p <project>`                                             |
 | get test data from a real database             | `dbquery <case> --where "TABLE: condition" -p <project>`           |
 | know what an endpoint uses                     | `prep "POST /orders" -p <project>`, then read the packet           |
+| list all APIs, or check that none is missing   | `explore -p <project>`                                             |
 | know the progress                              | `status -p <project>`                                              |
 | see coverage, traceability and open risks      | `report -p <project>`                                              |
 | see one table or procedure                     | `schema show <name> [--db] -p <project>`                           |

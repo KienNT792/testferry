@@ -1,7 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { Java, endpoints, annotation, attribute } = require('../../src/java');
+const { Java, annotation, attribute, settings } = require('../../src/java');
+const { endpoints } = require('../../src/api');
 const { trace } = require('../../src/trace');
 const { shape, members, errors, unfinished } = require('../../src/shape');
 const { javaFolder } = require('../support/workspace');
@@ -58,6 +59,31 @@ test('[REQ-02] follows calls through inheritance and finds REST, message and SQL
   );
   assert.deepEqual(r.messaging, ['RabbitMQ ex / key, sent in SImpl#go']);
   assert.deepEqual(r.cache, ['@CachePut("c")']);
+});
+
+test('[REQ-02] keeps class annotations that contain braces', (t) => {
+  const java = load(t, {
+    'X.java':
+      'import a.b;\n@RestController\n@RequestMapping(value = "/x", produces = {"a", "b"})\nclass XController { @GetMapping("/y") void y() { } }',
+  });
+  assert.deepEqual(
+    endpoints(java).map((e) => e.path),
+    ['/x/y'],
+  );
+});
+
+test('[REQ-02] reads settings from properties and YAML', () => {
+  assert.deepEqual(settings('# c\na.b = 1\nc: x y\n', true), [
+    ['a.b', '1'],
+    ['c', 'x y'],
+  ]);
+  const yaml =
+    'server:\n  servlet:\n    context-path: "/ctx" # note\n  port: 80\nlist:\n  - a\napi:\n  path: /v1\n';
+  assert.deepEqual(settings(yaml), [
+    ['server.servlet.context-path', '/ctx'],
+    ['server.port', '80'],
+    ['api.path', '/v1'],
+  ]);
 });
 
 test('[REQ-04] builds the JSON shape of nested, generic and recursive types', (t) => {

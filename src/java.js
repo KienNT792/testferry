@@ -75,6 +75,17 @@ function attribute(args, names) {
   return null;
 }
 
+// Start of the annotations and modifiers in front of a type. Braces inside of an annotation do not end it.
+function declarationStart(skel, at) {
+  let depth = 0;
+  for (let i = at - 1; i >= 0; i--) {
+    const c = skel[i];
+    if (c === ')') depth++;
+    else if (c === '(') depth--;
+    else if (depth <= 0 && (c === ';' || c === '{' || c === '}')) return i + 1;
+  }
+  return 0;
+}
 function parseJava(file) {
   const text = read(file);
   const { code, skel } = blankJava(text);
@@ -106,12 +117,7 @@ function parseJava(file) {
       }
       L += keep || c === '\n' ? c : ' ';
     }
-    const before =
-      Math.max(
-        skel.lastIndexOf(';', m.index),
-        skel.lastIndexOf('}', m.index),
-        skel.lastIndexOf('{', m.index),
-      ) + 1;
+    const before = declarationStart(skel, m.index);
     const head = m[0].slice(0, -1);
     const t = {
       file,
@@ -171,8 +177,30 @@ function parseJava(file) {
   return types;
 }
 
+// Names and values of a .properties file, or of a YAML file with nested names. Lists and long texts are left out.
+function settings(text, flat) {
+  const out = [];
+  const stack = [];
+  for (const line of text.split('\n')) {
+    const m = flat
+      ? /^()\s*([^#!\s=:]+)\s*[=:]\s*(.*)$/.exec(line)
+      : /^(\s*)([\w.-]+|"[^"]+"|'[^']+')\s*:(?:\s+(.*))?$/.exec(line);
+    if (!m) continue;
+    while (stack.length && stack[stack.length - 1].indent >= m[1].length) stack.pop();
+    const key = [...(stack.length ? [stack[stack.length - 1].key] : []), m[2].replace(/["']/g, '')].join('.');
+    const value = (m[3] || '')
+      .replace(/\s+#.*$/, '')
+      .trim()
+      .replace(/^(["'])(.*)\1$/, '$2');
+    if (value) out.push([key, value]);
+    else if (!flat) stack.push({ indent: m[1].length, key });
+  }
+  return out;
+}
+
 class Java {
   constructor(dir) {
+    this.dir = dir;
     this.types = [];
     this.byName = new Map();
     this.subs = new Map();
@@ -219,6 +247,25 @@ class Java {
         return v ? this.str(v, type, depth + 1, unknown) : unknown;
       })
       .join('');
+  }
+  // Settings of the application, for paths such as "${api.path}/orders". The main file wins over profiles.
+  get settings() {
+    if (this._settings) return this._settings;
+    const files = walk(this.dir, ['.yml', '.yaml', '.properties'])
+      .filter((f) => /[\\/](application|bootstrap)[\w.-]*$/.test(f) && !/[\\/]src[\\/]test[\\/]/.test(f))
+      .sort((a, b) => a.length - b.length);
+    this._settings = new Map();
+    for (const f of files)
+      for (const [k, v] of settings(read(f), /\.properties$/.test(f)))
+        if (!this._settings.has(k)) this._settings.set(k, v);
+    return this._settings;
+  }
+  // Replaces "${name}" and "${name:default}". Unknown names stay visible as an unknown part of the path.
+  text(value, depth = 0) {
+    return value.replace(/\$\{([\w.-]+)(?::([^}]*))?\}/g, (all, k, fallback) => {
+      const v = this.settings.has(k) ? this.settings.get(k) : fallback;
+      return v === undefined || depth > 4 ? UNKNOWN : this.text(v, depth + 1);
+    });
   }
   method(typeName, name) {
     const t = this.byName.get(typeName);
@@ -281,7 +328,17 @@ function servesPath(concrete, declared, literal) {
   const open = (w, i) => /[{*]/.test(w) || /[{*]/.test(have[from + i]);
   return want.every((w, i) => equal(w, i) || open(w, i)) && (!literal || want.some(equal));
 }
-// owner is the controller. It differs from the type of the method when the mapping sits on an interface.
+// The parts of an annotation value: one string expression, or several in braces.
+function values(java, args, type, unknown) {
+  const raw = attribute(args || '', ['value', 'path']);
+  if (raw === null) return [''];
+  const list = splitTop(raw, blankJava(raw).skel).map(([x]) => java.text(java.str(x, type, 0, unknown)));
+  return list.length ? list : [''];
+}
+// Marks the part of a path that cannot be read from the code.
+const UNKNOWN = '{?}';
+// Every method and path of a mapped method. owner is the controller. It differs from the type of the method when
+// the mapping sits on an interface or on a base class.
 function mappings(java, m, owner = m.type) {
   const out = [];
   for (const [a, verb] of [...Object.entries(VERBS), ['RequestMapping', null]]) {
@@ -289,31 +346,20 @@ function mappings(java, m, owner = m.type) {
     if (args === null) continue;
     const at = [owner, m.type].find((t) => annotation(t.annotations, 'RequestMapping') !== null) || owner;
     const root = annotation(at.annotations, 'RequestMapping');
-    const v = verb || (/\bmethod\s*=\s*\{?\s*(?:RequestMethod\.)?(\w+)/.exec(args) || [])[1] || 'GET';
-    const get = (x, t = m.type) => java.str(attribute(x || '', ['value', 'path']) || '', t);
-    out.push({ verb: v.toUpperCase(), path: joinPath(get(root, at), get(args)), method: m });
+    const method = attribute(args, ['method']) || '';
+    const found = [...method.matchAll(/\b(?:RequestMethod\s*\.\s*)?(GET|POST|PUT|DELETE|PATCH)\b/g)].map(
+      (x) => x[1],
+    );
+    for (const v of verb ? [verb] : found.length ? found : ['GET'])
+      for (const r of values(java, root, at, UNKNOWN))
+        for (const p of values(java, args, m.type, UNKNOWN))
+          out.push({ verb: v, path: joinPath(r, p), method: m, anyVerb: !verb && !found.length });
   }
   return out;
 }
-const endpoints = (java) =>
-  java.types
-    .filter((t) => t.kind === 'class' && /@(Rest)?Controller\b/.test(t.annotations))
-    .flatMap((t) =>
-      t.methods.flatMap((m) => {
-        const own = mappings(java, m);
-        if (own.length) return own;
-        // Mappings can sit on an interface (for example generated API interfaces).
-        return t.supers
-          .flatMap((s) =>
-            (java.byName.get(s) || { methods: [] }).methods
-              .filter((x) => x.name === m.name)
-              .flatMap((x) => mappings(java, x, t)),
-          )
-          .map((x) => ({ ...x, method: m }));
-      }),
-    );
 
 module.exports = {
+  settings,
   blankJava,
   closeBrace,
   strings,
@@ -326,6 +372,6 @@ module.exports = {
   joinPath,
   pathKey,
   servesPath,
+  UNKNOWN,
   mappings,
-  endpoints,
 };

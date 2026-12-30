@@ -63,6 +63,7 @@ an unknown requirement.
 | REQ-19 | Reports traceability, coverage, results and residual risks                          | medium |
 | REQ-20 | Runs on Windows and Linux without other packages                                    | high   |
 | REQ-21 | Pairs service and test repositories, and uses no pair before a person confirmed it  | high   |
+| REQ-22 | Lists the whole HTTP API and names every place that may hide an endpoint            | high   |
 
 ## Entry and exit criteria
 

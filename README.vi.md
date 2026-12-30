@@ -76,6 +76,19 @@ Lệnh `next` luôn cho biết ai làm bước tiếp theo và làm thế nào:
 
 Sau khi chạy `init`, bạn chỉ cần yêu cầu agent trong Kiro: "Dùng testferry chuyển đổi test của project orders".
 
+## Liệt kê toàn bộ API
+
+`explore` ghi danh sách mọi endpoint kèm test cũ, case và trạng thái vào `apis.md`. Lệnh này cũng chỉ ra những chỗ trong
+code có thể còn endpoint mà tool không đọc được. Mỗi chỗ cần một câu trả lời: thêm vào `extraEndpoints` trong
+`config.json`, hoặc bạn ghi lý do bỏ qua vào `ignored` trong `approvals.json`.
+
+Để đối chiếu với service đang chạy:
+
+```bat
+curl http://localhost:8080/v3/api-docs -o api-docs.json
+node testferry\bin\testferry.js explore --openapi api-docs.json
+```
+
 ## Quy trình cho một endpoint
 
 1. `prep "POST /orders"` tạo packet và case file.

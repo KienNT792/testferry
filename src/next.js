@@ -115,9 +115,22 @@ function setupStep(pr) {
     why: 'Set "templates": true when only names, order and formatting differ.',
   };
 }
+// A list with holes makes every number about coverage wrong, so the holes are closed first.
+const openStep = (pr) => ({
+  who: 'agent',
+  what: `check ${pr.api.open.length} places that may hide an endpoint`,
+  read: pr.rel(pr.k('apis.md')),
+  edit: pr.conf,
+  run: pr.cmd('explore'),
+  help: 'explore',
+});
 function projectStep(pr) {
   const s = setupStep(pr);
   if (s) return s;
+  if (pr.api.open.length)
+    return isFile(pr.k('apis.md'))
+      ? openStep(pr)
+      : { who: 'agent', what: 'list the whole API of the service', run: pr.cmd('explore'), help: 'explore' };
   const rank = { failed: 0, filled: 1, 'to fill': 2, checked: 3 };
   for (const n of pr.names().sort((a, b) => rank[stage(pr, a)] - rank[stage(pr, b)])) {
     const c = caseStep(pr, n);
@@ -237,4 +250,4 @@ const nextCommands = {
     return 0;
   },
 };
-module.exports = { nextCommands, showNext };
+module.exports = { nextCommands, showNext, print, openStep };

@@ -16,6 +16,7 @@ const COMMANDS = {
   ...require('./changes').changesCommands,
   ...require('./dbquery').dbCommands,
   ...require('./guard').guardCommands,
+  ...require('./explore').exploreCommands,
   ...require('./report').reportCommands,
 };
 // Options of each command. A trailing "=" marks an option that needs a value.
@@ -28,6 +29,7 @@ const OPTIONS = {
   next: [],
   status: [],
   doctor: [],
+  explore: ['openapi='],
   plan: [],
   changes: ['check'],
   prep: ['name=', 'old='],
@@ -48,7 +50,7 @@ Navigate
   status                       progress of all cases
   changes [--check]            new, changed and removed endpoints of the service
   report                       traceability and completion report
-  guide case|new|db|fail|setup instructions for one kind of step
+  guide <topic>                instructions: case, new, db, fail, setup, explore
 Workspace
   init [--global]              write the Kiro skill (--global: for all workspaces)
   init --guard[=strict]        also block writing through the database MCP server
@@ -63,6 +65,8 @@ Workspace
   pair remove <name>           forget a pair
   doctor                       check the setup of a project
 Work
+  explore                      the whole API with its tests, and places that may hide more
+       [--openapi <file>]      also compare with an OpenAPI file
   plan                         all endpoints, smallest first
   prep "POST /orders"          write the work packet and the case file
        [--name CreateOrder] [--old OldTest,OtherTest#method]

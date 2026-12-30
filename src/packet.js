@@ -18,9 +18,9 @@ function analyse(pr, endpoint, only) {
   const tables = uniq([...t.tables, ...Object.keys(via)]);
   const definitions = tables.map((n) => pr.init.table(n) || pr.db.table(n)).filter(Boolean);
   const types = new Map();
-  const params = parameters(endpoint.method);
+  const params = parameters(endpoint.signature || endpoint.method);
   const body = params.find((p) => p.annotations.some((a) => /@RequestBody\b/.test(a)));
-  const returns = returnType(endpoint.method);
+  const returns = returnType(endpoint.signature || endpoint.method);
   const typeShape = (type) => (type ? shape(pr.java, type, {}, [], types) : PLACEHOLDER);
   const request = typeShape(body && body.type);
   const response = typeShape(returns);
@@ -142,6 +142,9 @@ function packet(pr, name, a, changed) {
     '',
     `Parameters: ${a.params.map(parameter).join('; ') || 'none'}`,
     `Returns: ${a.returns || 'void'}`,
+    ...(pr.api.context
+      ? [`Context path of the service: ${pr.api.context}. Check whether the base URL of the tests has it.`]
+      : []),
     ...[...a.types].map(([type, fields]) => `- ${type}: ${fields}`),
     ...describeConditions(a.design),
   ];

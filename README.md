@@ -94,6 +94,8 @@ flowchart LR
 
 - **You confirm each pair.** testferry shows how many endpoints of the service the tests really call. It works with a
   pair only after a person confirmed it. See [Pairs](docs/pairs.md).
+- **No endpoint is missing in silence.** `explore` lists the whole API, compares it with OpenAPI, and names every place
+  in the code that it cannot read.
 - **Templates are yours.** testferry does not force a test framework on you. The three templates produce the
   files that your team already writes by hand. See [Templates](docs/templates.md).
 - **No assertion gets lost.** Every assertion of an old test must appear in the new case, or a person approves
@@ -111,6 +113,7 @@ flowchart LR
 | ------------------------------------------ | ------------------------------------------------------- |
 | [Getting started](docs/getting-started.md) | from an empty workspace to the first finished test      |
 | [Pairs](docs/pairs.md)                     | which service and which test repository belong together |
+| [The whole API](docs/explore.md)           | list all endpoints and close the holes in the list      |
 | [Commands](docs/commands.md)               | every command, option and exit code                     |
 | [Case file](docs/case-file.md)             | the JSON that you or the agent fills                    |
 | [Templates](docs/templates.md)             | syntax and values                                       |

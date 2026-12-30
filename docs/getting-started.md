@@ -40,7 +40,16 @@ See [Pairs](pairs.md) for changes and for many repositories at once.
 See [Templates](templates.md) and the finished project in
 [`examples/orders-workspace`](../examples/orders-workspace/README.md).
 
-## 4. Convert or write a test
+## 4. Check the list of the API
+
+```sh
+node testferry/bin/testferry.js explore
+```
+
+It lists every endpoint with its tests, and places that may hide more. `next` leads you through the open places before
+it starts new tests. See [The whole API](explore.md).
+
+## 5. Convert or write a test
 
 Ask the agent, or do it by hand:
 
@@ -54,7 +63,7 @@ finished.
 - For an old test, the expected values come from its assertions.
 - For a new endpoint, they come from the specification. See [Test design](test-design.md).
 
-## 5. Keep the tests up to date
+## 6. Keep the tests up to date
 
 ```sh
 node testferry/bin/testferry.js changes
@@ -69,7 +78,7 @@ This compares the service with the last known state and lists new, changed and r
 | ----------------------------------------------------------------- | ---------------------------------------------------- |
 | `config.json`, `approvals.json`, `templates/`, `cases/`, `locks/` | yes, in a private repository of your team            |
 | `pairs.json` (in `testferry-projects`)                            | yes, together with the projects                      |
-| `known.json`, `report.md`                                         | yes, if you want to share the state                  |
+| `apis.md`, `known.json`, `report.md`                              | yes, if you want to share the state                  |
 | `work/`                                                           | no: packets, logs and queries. It is in `.gitignore` |
 
 This folder describes your internal systems. Never put it into a public repository.

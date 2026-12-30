@@ -9,7 +9,7 @@ const { mcpServers } = require('./dbquery');
 const { HOOK, hookFile } = require('./guard');
 
 const GUIDES = path.join(__dirname, 'guides');
-const TOPICS = ['case', 'new', 'db', 'fail', 'setup'];
+const TOPICS = ['case', 'new', 'db', 'fail', 'setup', 'explore'];
 const guide = (name) =>
   read(path.join(GUIDES, `${name}.md`))
     .replace(/\{CMD\}/g, () => CMD)
