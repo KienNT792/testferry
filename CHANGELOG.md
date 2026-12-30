@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- A setup guide in English and Vietnamese replaces "Getting started". The README shows the setup and the daily commands.
+
 ## [0.6.0] - 2026-12-30
 
 ### Added

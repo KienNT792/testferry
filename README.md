@@ -7,7 +7,7 @@ testferry converts and writes component tests for Java services. A script reads 
 schema and the old tests, and writes the test files. An AI agent or a person only fills in the values that
 need judgment.
 
-[Tiếng Việt](README.vi.md)
+[Tiếng Việt](README.vi.md) · [Setup guide](docs/setup-guide.md) · [Commands](docs/commands.md) · [Changelog](CHANGELOG.md)
 
 ## Why
 
@@ -31,14 +31,14 @@ testferry splits the work:
 - A Java service with Spring annotations and a component test repository with the Oracle schema as SQL file. A
   database repository is useful, but optional.
 
-## Quick start
+## Try the example
 
-Try the example first. It needs nothing but Node.js:
+It needs nothing but Node.js:
 
 ```sh
 git clone https://github.com/KienNT792/testferry.git
 cd testferry/examples/orders-workspace
-node ../../bin/testferry.js plan
+node ../../bin/testferry.js explore
 node ../../bin/testferry.js prep "GET /api/v1/orders/{id}"
 ```
 
@@ -54,31 +54,51 @@ EDIT testferry-projects/orders/cases/OrderGet.json
 RUN  node ../../bin/testferry.js build OrderGet -p orders
 ```
 
-For your own services, put the testferry folder next to your repositories:
+## Set up your project
+
+Put the testferry folder into the workspace that holds your repositories. Their folder structure does not matter:
 
 ```text
 workspace/
-  testferry/                this repository
-  services/                 Java services, in any folder structure
+  testferry/                this repository, or for example script/testferry
+  services/                 Java services
   component-tests/          their component test repositories
   database/                 SQL files, optional
   testferry-projects/       your data, made by testferry
 ```
 
-```sh
-node testferry/bin/testferry.js init          # writes the skill for the Kiro agent
-node testferry/bin/testferry.js pair          # suggests which service and tests belong together
-node testferry/bin/testferry.js pair add      # asks for the folders of a pair and saves it
-node testferry/bin/testferry.js next          # says what to do next, again and again
-```
+| Step                     | Command or file        | Result                                                        |
+| ------------------------ | ---------------------- | ------------------------------------------------------------- |
+| 1. Install               | `init`                 | the Kiro agent knows how to use testferry                     |
+| 2. Pair the repositories | `pair`, `pair add`     | you confirm which service and which tests belong together     |
+| 3. List the API          | `explore`              | all endpoints with their tests, and what is still unclear     |
+| 4. Describe your tests   | `config.json`          | paths and commands of your test repository                    |
+| 5. Write the templates   | `templates/`, `doctor` | the output has the form that your team uses                   |
+| 6. Prove the templates   | `gen <case> --compare` | the output equals a test that your team wrote. You approve it |
 
-Continue with [Getting started](docs/getting-started.md).
+Every command starts with `node testferry/bin/testferry.js`. The [setup guide](docs/setup-guide.md) explains each step with
+examples and has a list of common problems. Steps 4 to 6 need real work only for the first service. The next one can take
+over the result.
+
+## Daily use
+
+| You want to                           | Command                                   |
+| ------------------------------------- | ----------------------------------------- |
+| know what comes next, and who does it | `next`                                    |
+| convert or write the test of one API  | `prep "POST /orders"`, then follow `next` |
+| test an API that was just finished    | `changes`, then `next`                    |
+| generate, check and run a case        | `build <case> --run`                      |
+| see coverage, traceability and risks  | `report`                                  |
+
+With Kiro you only ask, for example "Use testferry to write the test of the new endpoint in project orders". The agent
+runs the commands. It stops at `NEXT user`, because those decisions are yours.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  S[Service code] --> P[prep]
+  S[Service code] --> X[explore: all endpoints]
+  X --> P[prep: one endpoint]
   D[DB repository] --> P
   O[Old tests] --> P
   P --> W[Work packet]
@@ -89,12 +109,12 @@ flowchart LR
   T[Your templates] --> B
   B --> F[CSV data, stubs, test class]
   F --> R[run: compile, test twice]
-  R --> X[report: traceability]
+  R --> Z[report: traceability]
 ```
 
 - **You confirm each pair.** testferry shows how many endpoints of the service the tests really call. It works with a
   pair only after a person confirmed it. See [Pairs](docs/pairs.md).
-- **No endpoint is missing in silence.** `explore` lists the whole API, compares it with OpenAPI, and names every place
+- **Gaps in the API list are visible.** `explore` lists the whole API, compares it with OpenAPI, and names every place
   in the code that it cannot read.
 - **Templates are yours.** testferry does not force a test framework on you. The three templates produce the
   files that your team already writes by hand. See [Templates](docs/templates.md).
@@ -109,23 +129,25 @@ flowchart LR
 
 ## Documentation
 
-| Document                                   | Content                                                 |
-| ------------------------------------------ | ------------------------------------------------------- |
-| [Getting started](docs/getting-started.md) | from an empty workspace to the first finished test      |
-| [Pairs](docs/pairs.md)                     | which service and which test repository belong together |
-| [The whole API](docs/explore.md)           | list all endpoints and close the holes in the list      |
-| [Commands](docs/commands.md)               | every command, option and exit code                     |
-| [Case file](docs/case-file.md)             | the JSON that you or the agent fills                    |
-| [Templates](docs/templates.md)             | syntax and values                                       |
-| [Test design](docs/test-design.md)         | how test conditions are derived and covered             |
-| [Database access](docs/database.md)        | masked queries, approval, hook for MCP servers          |
-| [Architecture](docs/architecture.md)       | modules, data flow and design decisions                 |
-| [Testing](docs/testing.md)                 | how testferry itself is tested                          |
+| Document                                                                  | Content                                                 |
+| ------------------------------------------------------------------------- | ------------------------------------------------------- |
+| [Setup guide](docs/setup-guide.md) ([Tiếng Việt](docs/setup-guide.vi.md)) | from an empty workspace to the first finished test      |
+| [Pairs](docs/pairs.md)                                                    | which service and which test repository belong together |
+| [The whole API](docs/explore.md)                                          | list all endpoints and close the holes in the list      |
+| [Commands](docs/commands.md)                                              | every command, option and exit code                     |
+| [Case file](docs/case-file.md)                                            | the JSON that you or the agent fills                    |
+| [Templates](docs/templates.md)                                            | syntax and values                                       |
+| [Test design](docs/test-design.md)                                        | how test conditions are derived and covered             |
+| [Database access](docs/database.md)                                       | masked queries, approval, hook for MCP servers          |
+| [Architecture](docs/architecture.md)                                      | modules, data flow and design decisions                 |
+| [Testing](docs/testing.md)                                                | how testferry itself is tested                          |
 
 ## Limits
 
 - testferry reads Java as text. It understands common Spring, Feign, JPA, MyBatis, Kafka, RabbitMQ and Redis
   code. It does not see calls through reflection, generated code or a library outside the service repository.
+- `RouterFunction` and JAX-RS endpoints are found, but have to be entered by hand. An endpoint that leaves no trace in the
+  source is found only by the comparison with an OpenAPI file.
 - The database must be Oracle. Other dialects are not tested.
 - It covers HTTP endpoints. Message listeners are listed, but testferry writes no tests for them.
 - The code shows what a service does, not what it should do. New endpoints still need a specification.

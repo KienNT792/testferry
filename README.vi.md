@@ -1,6 +1,6 @@
 # testferry
 
-[English](README.md)
+[English](README.md) · [Hướng dẫn setup](docs/setup-guide.vi.md)
 
 testferry chuyển đổi và viết component test cho service Java. Script đọc code, schema database và test cũ rồi sinh
 file test. AI agent hoặc người dùng chỉ điền các giá trị cần phán đoán.
@@ -30,74 +30,48 @@ tự bịa phần không tìm thấy.
 ```sh
 git clone https://github.com/KienNT792/testferry.git
 cd testferry/examples/orders-workspace
-node ../../bin/testferry.js plan
+node ../../bin/testferry.js explore
 node ../../bin/testferry.js prep "GET /api/v1/orders/{id}"
 ```
 
-## Dùng cho dự án của bạn
+## Setup project của bạn
 
-Nếu máy không dùng được Git với GitHub, chọn **Code > Download ZIP**, giải nén và đổi tên thư mục thành `testferry`.
-Đặt thư mục này cạnh các repo:
+Đặt thư mục testferry vào workspace chứa các repo. Cấu trúc thư mục của các repo tùy ý:
 
 ```text
 workspace/
-  testferry/                repo này
-  services/                 các repo service, cấu trúc thư mục tùy ý
+  testferry/                repo này, hoặc ví dụ script/testferry
+  services/                 các repo service
   component-tests/          các repo component test tương ứng
   database/                 file SQL, không bắt buộc
   testferry-projects/       dữ liệu của bạn, do testferry tạo
 ```
 
-```bat
-node testferry\bin\testferry.js init
-node testferry\bin\testferry.js pair
-node testferry\bin\testferry.js pair add
-node testferry\bin\testferry.js next
-```
+| Bước                   | Lệnh hoặc file         | Kết quả                                            |
+| ---------------------- | ---------------------- | -------------------------------------------------- |
+| 1. Cài đặt             | `init`                 | agent trong Kiro biết cách dùng testferry          |
+| 2. Map cặp repo        | `pair`, `pair add`     | bạn xác nhận service nào đi với repo test nào      |
+| 3. Liệt kê API         | `explore`              | toàn bộ endpoint kèm test, và những chỗ chưa rõ    |
+| 4. Mô tả repo test     | `config.json`          | đường dẫn và lệnh chạy test                        |
+| 5. Viết template       | `templates/`, `doctor` | file sinh ra đúng cách viết của team               |
+| 6. Chứng minh template | `gen <case> --compare` | kết quả trùng với một test team đã viết, bạn duyệt |
 
-### Map cặp repo service và component test
+Mọi lệnh bắt đầu bằng `node testferry\bin\testferry.js`. [Hướng dẫn setup](docs/setup-guide.vi.md) giải thích từng bước kèm
+ví dụ và danh sách lỗi thường gặp. Bước 4 đến 6 chỉ tốn công ở service đầu tiên, service sau dùng lại được.
 
-| Lệnh                                 | Tác dụng                                                         |
-| ------------------------------------ | ---------------------------------------------------------------- |
-| `pair`                               | Xem các cặp đã lưu, cặp được gợi ý và repo chưa có cặp           |
-| `pair add`                           | Hỏi lần lượt đường dẫn service, component test, database rồi lưu |
-| `pair add --all`                     | Lưu tất cả cặp được gợi ý, sau đó hỏi xác nhận từng cặp          |
-| `pair set <tên> --tests <đường dẫn>` | Sửa đường dẫn. Cặp đã sửa phải xác nhận lại                      |
-| `pair confirm <tên>`                 | Hiện căn cứ và hỏi xác nhận                                      |
-| `pair remove <tên>`                  | Xóa cặp khỏi danh sách, không đụng vào repo                      |
+## Dùng hằng ngày
 
-Các cặp nằm trong `testferry-projects/pairs.json`. Căn cứ để xác nhận là số endpoint của service mà test thực sự gọi,
-không chỉ là tên thư mục. testferry không làm việc với cặp chưa được xác nhận.
+| Bạn muốn                                 | Lệnh                                         |
+| ---------------------------------------- | -------------------------------------------- |
+| Biết bước tiếp theo là gì và ai làm      | `next`                                       |
+| Chuyển đổi hoặc viết test cho một API    | `prep "POST /orders"`, sau đó theo `next`    |
+| Viết test cho API vừa làm xong           | `changes`, sau đó `next`                     |
+| Sinh file, kiểm tra và chạy một case     | `build <case> --run`                         |
+| Xem coverage, truy vết và rủi ro còn lại | `report`                                     |
+| Xem hoặc sửa cặp repo                    | `pair`, `pair set <tên> --tests <đường dẫn>` |
 
-Lệnh `next` luôn cho biết ai làm bước tiếp theo và làm thế nào:
-
-- `NEXT agent`: agent thực hiện, sau đó chạy lệnh ở dòng `RUN`.
-- `NEXT user`: bạn cần quyết định, ví dụ duyệt template hoặc thêm object vào init schema.
-
-Sau khi chạy `init`, bạn chỉ cần yêu cầu agent trong Kiro: "Dùng testferry chuyển đổi test của project orders".
-
-## Liệt kê toàn bộ API
-
-`explore` ghi danh sách mọi endpoint kèm test cũ, case và trạng thái vào `apis.md`. Lệnh này cũng chỉ ra những chỗ trong
-code có thể còn endpoint mà tool không đọc được. Mỗi chỗ cần một câu trả lời: thêm vào `extraEndpoints` trong
-`config.json`, hoặc bạn ghi lý do bỏ qua vào `ignored` trong `approvals.json`.
-
-Để đối chiếu với service đang chạy:
-
-```bat
-curl http://localhost:8080/v3/api-docs -o api-docs.json
-node testferry\bin\testferry.js explore --openapi api-docs.json
-```
-
-## Quy trình cho một endpoint
-
-1. `prep "POST /orders"` tạo packet và case file.
-2. Agent đọc packet, điền mọi dấu `"?"` trong case file.
-3. `build <case>` sinh file và kiểm tra.
-4. `run <case>` compile rồi chạy test hai lần để phát hiện dữ liệu chưa dọn sạch.
-5. `report` tạo báo cáo truy vết từ endpoint đến case, căn cứ, test condition và kết quả.
-
-Với API vừa viết xong, chạy `changes` để tìm endpoint mới hoặc đã đổi, sau đó chạy `next`.
+Khi dùng Kiro, bạn chỉ cần yêu cầu, ví dụ "Dùng testferry viết test cho endpoint mới của project orders". Agent tự chạy
+lệnh và dừng ở `NEXT user`, vì các quyết định đó thuộc về bạn.
 
 ## An toàn dữ liệu
 
@@ -106,4 +80,9 @@ Với API vừa viết xong, chạy `changes` để tìm endpoint mới hoặc �
 - `init --guard` cài hook chặn agent ghi dữ liệu qua MCP server của database. Hook giảm rủi ro nhưng không thay thế
   tài khoản chỉ đọc.
 
-Tài liệu chi tiết bằng tiếng Anh nằm trong [docs](docs/getting-started.md).
+## Tài liệu
+
+- [Hướng dẫn setup project](docs/setup-guide.vi.md)
+- Tiếng Anh: [Pairs](docs/pairs.md), [The whole API](docs/explore.md), [Commands](docs/commands.md),
+  [Case file](docs/case-file.md), [Templates](docs/templates.md), [Test design](docs/test-design.md),
+  [Database access](docs/database.md), [Architecture](docs/architecture.md), [Testing](docs/testing.md)
