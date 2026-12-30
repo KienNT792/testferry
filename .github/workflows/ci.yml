@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, traceability and coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run trace
+      - run: npm run coverage
+      - run: npm audit --audit-level=high
+
+  test:
+    name: Node.js ${{ matrix.node }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [18, 20, 22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      # The tests need no package, like the program itself.
+      - run: node scripts/run-tests.js
+
+  windows-cmd:
+    name: Quick start in the Windows command prompt
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: my workspace\testferry
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Follow the quick start
+        working-directory: my workspace
+        run: |
+          for %%d in (orders-service orders-db orders-component-test) do xcopy /e /i /q testferry\examples\orders-workspace\%%d %%d || exit /b 1
+          node testferry\bin\testferry.js init || exit /b 1
+          node testferry\bin\testferry.js scan || exit /b 1
+          node testferry\bin\testferry.js add orders || exit /b 1
+          node testferry\bin\testferry.js plan || exit /b 1
+          node testferry\bin\testferry.js prep "GET /api/v1/orders/{id}" || exit /b 1
+          if not exist testferry-projects\orders\cases\OrderGet.json exit /b 1
+      - name: Install the package
+        working-directory: my workspace
+        run: |
+          call npm pack .\testferry || exit /b 1
+          mkdir installed && cd installed
+          call npm init -y || exit /b 1
+          for %%f in (..\testferry-*.tgz) do call npm install %%f || exit /b 1
+          call npx testferry --version || exit /b 1
+
+  java:
+    name: Compile the generated test class
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+          cache-dependency-path: examples/orders-workspace/orders-component-test/pom.xml
+      - run: mvn -B -q test-compile
+        working-directory: examples/orders-workspace/orders-component-test
+
+  oracle:
+    name: Run the generated SQL in Oracle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      oracle:
+        image: gvenzl/oracle-free:23-slim-faststart
+        env:
+          ORACLE_RANDOM_PASSWORD: 'true'
+          APP_USER: app
+          APP_USER_PASSWORD: app
+        options: >-
+          --name oracle
+          --health-cmd healthcheck.sh
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/oracle-script.js > check.sql
+      - name: Run the schema, the data twice and the masked queries
+        shell: bash
+        run: |
+          docker exec -i oracle sqlplus -S -L app/app@//localhost/FREEPDB1 < check.sql | tee result.txt
+          grep -q 'ORACLE CHECK PASSED' result.txt
+          if grep -Eq 'Jane Roe|5550100' result.txt; then echo 'A sensitive value is not masked'; exit 1; fi

@@ -1,0 +1,34 @@
+name: Bug report
+description: Something does not work, or testferry misses something in your code
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is public. Rename classes, tables and paths, and never paste real data, logs or credentials.
+  - type: textarea
+    id: input
+    attributes:
+      label: Smallest invented example
+      description: Java or SQL that shows the problem, and the command
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: testferry 0.4.0, Node.js 22, Windows 11
+    validations:
+      required: true

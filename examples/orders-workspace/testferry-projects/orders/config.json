@@ -1,0 +1,37 @@
+{
+  "service": "orders-service",
+  "db": "orders-db",
+  "testRepo": "orders-component-test",
+  "tests": "src/test/java",
+  "initSchema": "docker/init.sql",
+  "firstId": 100001,
+  "csvDelimiter": ",",
+  "csvUnevenRows": false,
+  "cleanedTables": [],
+  "testClass": "{{suite}}Test",
+  "sensitiveColumns": [],
+  "publicColumns": [],
+  "dbSchema": "",
+  "dbMcp": "",
+  "outputs": [
+    {
+      "per": "endpoint",
+      "template": "templates/data.csv.tpl",
+      "path": "src/test/resources/data/{{suite}}.csv"
+    },
+    {
+      "per": "stub",
+      "template": "templates/stub.json.tpl",
+      "path": "stubs/{{suite}}-{{caseId}}-{{stubIndex}}.json"
+    },
+    {
+      "per": "endpoint",
+      "template": "templates/test.java.tpl",
+      "path": "src/test/java/com/example/orders/{{testClass}}.java"
+    }
+  ],
+  "commands": {
+    "compile": "mvn -q test-compile",
+    "test": "mvn -q test -Dtest={{testClass}}"
+  }
+}

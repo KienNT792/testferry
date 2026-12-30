@@ -1,0 +1,9 @@
+{
+  "name": "OrderCreate 100001",
+  "request": { "method": "GET", "urlPath": "/price-api/prices/ABC" },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {"price":15,"currency":"USD"}
+  }
+}

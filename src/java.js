@@ -1,0 +1,317 @@
+'use strict';
+const { read, lineOf, walk } = require('./util');
+const { objName, closeParen, splitTop } = require('./sql');
+
+function blankJava(t) {
+  const code = t.split('');
+  const skel = t.split('');
+  const sp = (arr, a, b) => {
+    for (let k = a; k < b && k < arr.length; k++) if (arr[k] !== '\n') arr[k] = ' ';
+  };
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === '/' && t[i + 1] === '/') {
+      let e = t.indexOf('\n', i);
+      if (e < 0) e = t.length;
+      sp(code, i, e);
+      sp(skel, i, e);
+      i = e;
+    } else if (t[i] === '/' && t[i + 1] === '*') {
+      let e = t.indexOf('*/', i + 2);
+      e = e < 0 ? t.length : e + 2;
+      sp(code, i, e);
+      sp(skel, i, e);
+      i = e - 1;
+    } else if (t.startsWith('"""', i)) {
+      let e = t.indexOf('"""', i + 3);
+      e = e < 0 ? t.length : e + 3;
+      sp(skel, i + 1, e - 1);
+      i = e - 1;
+    } else if (t[i] === '"' || t[i] === "'") {
+      let e = i + 1;
+      while (e < t.length && t[e] !== t[i] && t[e] !== '\n') e += t[e] === '\\' ? 2 : 1;
+      sp(skel, i + 1, e);
+      i = e;
+    }
+  }
+  return { code: code.join(''), skel: skel.join('') };
+}
+function closeBrace(s, i) {
+  let d = 0;
+  for (; i < s.length; i++) {
+    if (s[i] === '{') d++;
+    else if (s[i] === '}' && --d === 0) return i;
+  }
+  return s.length;
+}
+const strings = (code) =>
+  [...code.matchAll(/"""([\s\S]*?)"""|"((?:[^"\\\n]|\\.)*)"/g)].map((m) =>
+    m[1] !== undefined ? m[1] : m[2].replace(/\\n/g, '\n').replace(/\\(.)/g, '$1'),
+  );
+const baseType = (t) =>
+  t
+    .replace(/<[\s\S]*$/, '')
+    .replace(/[[\]\s.]*$/, '')
+    .split('.')
+    .pop()
+    .trim();
+// Arguments of an annotation: null when it is absent, '' when it has none.
+function annotation(text, name) {
+  const m = new RegExp(`@(?:[\\w.]+\\.)?${name}\\b\\s*(\\()?`).exec(text);
+  if (!m) return null;
+  if (!m[1]) return '';
+  const s = blankJava(text).skel;
+  const p = m.index + m[0].length - 1;
+  return text.slice(p + 1, closeParen(s, p));
+}
+function attribute(args, names) {
+  const s = blankJava(args).skel;
+  for (const [raw, b] of splitTop(
+    [...args].map((c, i) => (/[{}]/.test(s[i]) ? ' ' : c)).join(''),
+    s.replace(/\{[^}]*\}/g, (x) => x.replace(/[{},]/g, ' ')),
+  )) {
+    const m = /^(\w+)\s*=/.exec(b);
+    if (m ? names.includes(m[1]) : names.includes('value')) return m ? raw.slice(m[0].length) : raw;
+  }
+  return null;
+}
+
+function parseJava(file) {
+  const text = read(file);
+  const { code, skel } = blankJava(text);
+  const types = [];
+  for (const m of skel.matchAll(
+    /\b(class|interface|enum|record)\s+([A-Z]\w*)[^;{}()]*(?:\([^{]*\))?[^;{}]*\{/g,
+  )) {
+    const open = m.index + m[0].length - 1;
+    const close = closeBrace(skel, open);
+    let L = '';
+    let b = 0;
+    let p = 0;
+    for (let i = open + 1; i < close; i++) {
+      const c = skel[i];
+      const top = b === 0 && p === 0;
+      let keep = top;
+      if (c === '(') {
+        keep = top;
+        p++;
+      } else if (c === ')') {
+        p--;
+        keep = b === 0 && p === 0;
+      } else if (c === '{' && p === 0) {
+        keep = b === 0;
+        b++;
+      } else if (c === '}' && p === 0) {
+        b--;
+        keep = b === 0;
+      }
+      L += keep || c === '\n' ? c : ' ';
+    }
+    const before =
+      Math.max(
+        skel.lastIndexOf(';', m.index),
+        skel.lastIndexOf('}', m.index),
+        skel.lastIndexOf('{', m.index),
+      ) + 1;
+    const head = m[0].slice(0, -1);
+    const t = {
+      file,
+      kind: m[1],
+      name: m[2],
+      head,
+      annotations: code.slice(before, m.index),
+      line: lineOf(text, m.index),
+      fields: {},
+      constants: {},
+      methods: [],
+      open,
+      close,
+      level: L,
+      code,
+      headCode: code.slice(m.index, open),
+    };
+    t.supers = [...head.replace(/^[^{]*?\b(?=extends|implements)/, '').matchAll(/([A-Z][\w.]*)/g)].map((x) =>
+      baseType(x[1]),
+    );
+    if (!/\b(extends|implements)\b/.test(head)) t.supers = [];
+    const base = open + 1;
+    for (const f of L.matchAll(/([A-Z][\w.]*(?:<[^;=()]*>)?(?:\[\])?)\s+(\w+)\s*(=|;)/g)) {
+      t.fields[f[2]] = baseType(f[1]);
+      if (f[3] === '=' && f[1] === 'String') {
+        const a = base + f.index + f[0].length;
+        let e = skel.indexOf(';', a);
+        if (e < 0) e = close;
+        t.constants[f[2]] = code.slice(a, e);
+      }
+    }
+    for (const f of L.matchAll(/\b(\w+)\s*\(\s*\)\s*(?:throws\s+[\w.,\s]+)?(\{|;)/g)) {
+      const prev = L.slice(0, f.index).trimEnd();
+      if (/(\bnew|[=.@])$/.test(prev) || /^(if|for|while|switch|catch|synchronized)$/.test(f[1])) continue;
+      const start = Math.max(prev.lastIndexOf(';'), prev.lastIndexOf('}')) + 1;
+      if (/=/.test(prev.slice(start))) continue;
+      const at = base + f.index;
+      const end =
+        f[2] === '{' ? closeBrace(skel, base + f.index + f[0].length - 1) : base + f.index + f[0].length;
+      const bodyAt = base + f.index + f[0].length;
+      const par = skel.indexOf('(', at);
+      t.methods.push({
+        type: t,
+        name: f[1],
+        line: lineOf(text, at),
+        endLine: lineOf(text, end),
+        annotations: code.slice(base + start, at),
+        params: code.slice(par + 1, closeParen(skel, par)),
+        body: f[2] === '{' ? code.slice(bodyAt, end) : '',
+        skel: f[2] === '{' ? skel.slice(bodyAt, end) : '',
+        raw: text.slice(at, end + 1),
+        abstract: f[2] === ';',
+      });
+    }
+    types.push(t);
+  }
+  return types;
+}
+
+class Java {
+  constructor(dir) {
+    this.types = [];
+    this.byName = new Map();
+    this.subs = new Map();
+    this.constants = new Map();
+    for (const f of walk(dir, ['.java']))
+      for (const t of parseJava(f)) {
+        this.types.push(t);
+        if (!this.byName.has(t.name)) this.byName.set(t.name, t);
+        for (const s of t.supers) {
+          if (!this.subs.has(s)) this.subs.set(s, []);
+          this.subs.get(s).push(t);
+        }
+        for (const [k, v] of Object.entries(t.constants)) {
+          this.constants.set(`${t.name}.${k}`, v);
+          if (!this.constants.has(k)) this.constants.set(k, v);
+        }
+      }
+    this.mappers = new Map();
+    for (const f of walk(dir, ['.xml'])) {
+      const x = read(f);
+      const ns = /<mapper\s+[^>]*namespace\s*=\s*"([^"]+)"/.exec(x);
+      if (!ns) continue;
+      for (const m of x.matchAll(
+        /<(select|insert|update|delete)\s+[^>]*\bid\s*=\s*"([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g,
+      ))
+        this.mappers.set(
+          `${ns[1].split('.').pop()}#${m[2]}`,
+          m[3].replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' '),
+        );
+    }
+  }
+  // Value of a string expression made of literals and constants.
+  str(expr, type, depth = 0, unknown = '') {
+    if (expr === null || expr === undefined || depth > 5) return '';
+    return [...expr.matchAll(/"""([\s\S]*?)"""|"((?:[^"\\\n]|\\.)*)"|([A-Za-z_][\w.]*)/g)]
+      .map((m) => {
+        if (m[3] === undefined) return m[1] !== undefined ? m[1] : m[2];
+        const k = m[3].split('.');
+        const own = k.length === 1 && type && type.constants[k[0]];
+        const v =
+          own ||
+          this.constants.get(k.slice(-2).join('.')) ||
+          (k.length === 1 ? this.constants.get(k[0]) : undefined);
+        return v ? this.str(v, type, depth + 1, unknown) : unknown;
+      })
+      .join('');
+  }
+  method(typeName, name) {
+    const t = this.byName.get(typeName);
+    if (!t) return [];
+    const own = t.methods.filter((m) => m.name === name && !m.abstract);
+    if (own.length) return own;
+    const impl = (this.subs.get(typeName) || []).flatMap((s) =>
+      s.methods.filter((m) => m.name === name && !m.abstract),
+    );
+    if (impl.length) return impl;
+    const decl = t.methods.filter((m) => m.name === name);
+    if (decl.length) return decl;
+    for (const s of t.supers) {
+      const r = this.method(s, name);
+      if (r.length) return r;
+    }
+    return [];
+  }
+  entity(name) {
+    this._ent ??= new Map(
+      this.types
+        .filter((t) => annotation(t.annotations, 'Entity') !== null)
+        .reverse()
+        .map((t) => [t.name, t]),
+    );
+    return this._ent.get(name);
+  }
+  entityTable(name) {
+    const t = this.entity(name);
+    if (!t) return null;
+    const a = annotation(t.annotations, 'Table');
+    const n = a && this.str(attribute(a, ['name']), t);
+    return objName(n || name.replace(/([a-z\d])([A-Z])/g, '$1_$2'));
+  }
+}
+const VERBS = {
+  GetMapping: 'GET',
+  PostMapping: 'POST',
+  PutMapping: 'PUT',
+  DeleteMapping: 'DELETE',
+  PatchMapping: 'PATCH',
+};
+const joinPath = (...p) => `/${p.join('/').split('/').filter(Boolean).join('/')}`;
+const pathKey = (p) =>
+  p
+    .replace(/\?.*$/, '')
+    .replace(/\{[^}]*\}/g, '{}')
+    .replace(/\/+$/, '')
+    .toLowerCase();
+// owner is the controller. It differs from the type of the method when the mapping sits on an interface.
+function mappings(java, m, owner = m.type) {
+  const out = [];
+  for (const [a, verb] of [...Object.entries(VERBS), ['RequestMapping', null]]) {
+    const args = annotation(m.annotations, a);
+    if (args === null) continue;
+    const at = [owner, m.type].find((t) => annotation(t.annotations, 'RequestMapping') !== null) || owner;
+    const root = annotation(at.annotations, 'RequestMapping');
+    const v = verb || (/\bmethod\s*=\s*\{?\s*(?:RequestMethod\.)?(\w+)/.exec(args) || [])[1] || 'GET';
+    const get = (x, t = m.type) => java.str(attribute(x || '', ['value', 'path']) || '', t);
+    out.push({ verb: v.toUpperCase(), path: joinPath(get(root, at), get(args)), method: m });
+  }
+  return out;
+}
+const endpoints = (java) =>
+  java.types
+    .filter((t) => t.kind === 'class' && /@(Rest)?Controller\b/.test(t.annotations))
+    .flatMap((t) =>
+      t.methods.flatMap((m) => {
+        const own = mappings(java, m);
+        if (own.length) return own;
+        // Mappings can sit on an interface (for example generated API interfaces).
+        return t.supers
+          .flatMap((s) =>
+            (java.byName.get(s) || { methods: [] }).methods
+              .filter((x) => x.name === m.name)
+              .flatMap((x) => mappings(java, x, t)),
+          )
+          .map((x) => ({ ...x, method: m }));
+      }),
+    );
+
+module.exports = {
+  blankJava,
+  closeBrace,
+  strings,
+  baseType,
+  annotation,
+  attribute,
+  parseJava,
+  Java,
+  VERBS,
+  joinPath,
+  pathKey,
+  mappings,
+  endpoints,
+};

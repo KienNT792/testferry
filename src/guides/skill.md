@@ -1,0 +1,47 @@
+---
+name: testferry
+description: Drive the testferry tool to convert, write, check or run component tests of a Java service, or to answer which tables, procedures and downstream calls an endpoint uses. Use for any request about component tests, their CSV data, stubs or init schema.
+---
+
+# testferry
+
+`testferry` is a script in this workspace. It reads the service, database and component test repositories, writes the test files and checks them. You steer it and fill in values. Do not do its work by hand.
+
+Run it in `{WS}`: `{CMD} <command>`
+
+## The loop
+
+1. `{CMD} next -p <project>` tells who does the next step and how. Leave out `-p` when you do not know the project.
+2. `NEXT agent`: do it. Read the file after READ, change only the file after EDIT, then run the command after RUN. Run the HELP command once per session for each topic, before the first step of that kind.
+3. `NEXT user`: stop. Show the user the step, the command and the reason. Never do it yourself.
+4. `prep`, `build` and `run` print the next step again. Follow it until the requested endpoint is finished.
+
+## Which command for which request
+
+| The user wants                                 | Command                                                  |
+| ---------------------------------------------- | -------------------------------------------------------- |
+| convert or write the test of one endpoint      | `prep "POST /orders" -p <project>`                       |
+| convert several endpoints                      | `next -p <project>`, again after each one                |
+| test an API that was just finished             | `changes -p <project>`, then `next -p <project>`         |
+| see which tests are outdated                   | `changes -p <project>`                                   |
+| get test data from a real database             | `dbquery <case> --where "TABLE: condition" -p <project>` |
+| know what an endpoint uses                     | `prep "POST /orders" -p <project>`, then read the packet |
+| know the progress                              | `status -p <project>`                                    |
+| see coverage, traceability and open risks      | `report -p <project>`                                    |
+| see one table or procedure                     | `schema show <name> [--db] -p <project>`                 |
+| compare the init schema with the DB repository | `schema audit -p <project>`                              |
+| start with a new project                       | `scan`, then `add <name>`                                |
+
+## Rules
+
+- Change only files under `cases/` and, during setup, `templates/` and `config.json`. Never change `approvals.json`, generated files, the init schema or the repositories.
+- Expected code and body come from the old test or the specification. A value taken from the running service is "observed" and only the user can approve it.
+- Send only SQL printed by `dbquery` to a database MCP tool. Never write your own query. Never change data there, even if the tool can: SIT is shared, and test data belongs into the local stack through "seed". If a call is blocked, stop and tell the user.
+- Do not read whole repositories, the init schema or log files. Use the packet and `schema show`.
+- Invented data only. No secrets. cmd syntax, never PowerShell. No commits.
+- After 3 failed attempts at the same error, stop and report it.
+- Report in at most 8 lines: files, result of build and run, warnings, open questions.
+
+## Several agents
+
+Different cases can be filled at the same time: give each sub-agent one name and `next <name> -p <project>`. Only one agent runs `run` at a time, because cleanup removes the data of other tests.

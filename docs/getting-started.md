@@ -1,0 +1,79 @@
+# Getting started
+
+This guide takes one project from an empty workspace to the first finished test. All commands run in the
+workspace folder. On Windows they work in `cmd` and PowerShell.
+
+## 1. Put the folders together
+
+The service, the database repository and the component test repository lie next to the `testferry` folder.
+Without Git access, download the ZIP file from GitHub, unpack it and rename the folder to `testferry`.
+
+testferry looks for the workspace in this order: the variable `TESTFERRY_WORKSPACE`, the nearest parent folder with
+`testferry-projects`, then the folder above the tool.
+
+## 2. Register a project
+
+```sh
+node testferry/bin/testferry.js init
+node testferry/bin/testferry.js scan
+node testferry/bin/testferry.js add orders
+```
+
+`init` writes a skill for the Kiro agent to `.kiro/skills/testferry`. `scan` prints the `add` command for each
+project that it finds. When it cannot tell which folders belong together, name them:
+
+```sh
+node testferry/bin/testferry.js add orders --service orders-service --db orders-db --tests orders-component-test
+```
+
+## 3. Set up the templates
+
+`next` now asks for the templates. This is the only step that needs real work, and it happens once per project.
+
+1. Choose one component test that your team considers good.
+2. Rewrite the three files in `testferry-projects/orders/templates` so that they produce such files.
+3. Set the output paths and the commands in `testferry-projects/orders/config.json`.
+4. Run `doctor` until it shows no `ERROR`.
+5. Prove the templates: `prep` the endpoint of the good test, fill its case file with the same data, and run
+   `gen <case> --compare`. It writes nothing and lists the differences.
+6. Set `"templates": true` in `approvals.json` when only names, order and formatting differ.
+
+See [Templates](templates.md) and the finished project in
+[`examples/orders-workspace`](../examples/orders-workspace/README.md).
+
+## 4. Convert or write a test
+
+Ask the agent, or do it by hand:
+
+```sh
+node testferry/bin/testferry.js next
+```
+
+It prints who does the next step, what to read, what to edit and what to run. Repeat until it says that the case is
+finished.
+
+- For an old test, the expected values come from its assertions.
+- For a new endpoint, they come from the specification. See [Test design](test-design.md).
+
+## 5. Keep the tests up to date
+
+```sh
+node testferry/bin/testferry.js changes
+```
+
+This compares the service with the last known state and lists new, changed and removed endpoints.
+`changes --check` exits with 1 when something is open, so you can use it in a pipeline.
+
+## What to commit
+
+| Path in `testferry-projects/<name>`                               | Commit                                               |
+| ----------------------------------------------------------------- | ---------------------------------------------------- |
+| `config.json`, `approvals.json`, `templates/`, `cases/`, `locks/` | yes, in a private repository of your team            |
+| `known.json`, `report.md`                                         | yes, if you want to share the state                  |
+| `work/`                                                           | no: packets, logs and queries. It is in `.gitignore` |
+
+This folder describes your internal systems. Never put it into a public repository.
+
+## Update testferry
+
+Replace the `testferry` folder and run `init` again. Your data lies outside this folder and stays as it is.

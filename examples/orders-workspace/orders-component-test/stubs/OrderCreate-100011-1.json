@@ -1,0 +1,9 @@
+{
+  "name": "OrderCreate 100011",
+  "request": { "method": "GET", "urlPath": "/price-api/prices/BIG" },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {"price":201,"currency":"USD"}
+  }
+}

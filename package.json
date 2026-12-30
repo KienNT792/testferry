@@ -1,0 +1,53 @@
+{
+  "name": "testferry",
+  "version": "0.4.0",
+  "description": "Convert and write component tests for Java services, driven by AI agents. Scripts do the repeated work.",
+  "keywords": [
+    "component-test",
+    "service-test",
+    "java",
+    "spring-boot",
+    "oracle",
+    "rest-assured",
+    "test-generation",
+    "ai-agents",
+    "kiro"
+  ],
+  "license": "MIT",
+  "author": "KienNT792 (https://github.com/KienNT792)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KienNT792/testferry.git"
+  },
+  "bugs": "https://github.com/KienNT792/testferry/issues",
+  "homepage": "https://github.com/KienNT792/testferry#readme",
+  "bin": {
+    "testferry": "bin/testferry.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "lint": "eslint . && prettier --check .",
+    "format": "eslint . --fix && prettier --write .",
+    "test": "node scripts/run-tests.js",
+    "test:component": "node scripts/run-tests.js component",
+    "test:integration": "node scripts/run-tests.js integration",
+    "test:system": "node scripts/run-tests.js system",
+    "coverage": "c8 node scripts/run-tests.js",
+    "trace": "node scripts/traceability.js",
+    "verify": "npm run lint && npm run trace && npm run coverage"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "c8": "^9.1.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3"
+  }
+}

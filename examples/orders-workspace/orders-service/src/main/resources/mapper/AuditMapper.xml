@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper namespace="com.example.orders.AuditMapper">
+  <insert id="insertAudit">
+    INSERT INTO ORDER_AUDIT (ID, ORDER_ID, CREATED_BY) VALUES (SEQ_AUDIT.NEXTVAL, #{orderId}, #{user})
+  </insert>
+</mapper>

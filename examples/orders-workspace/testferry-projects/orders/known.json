@@ -1,0 +1,5 @@
+[
+ "GET /api/v1/orders/{orderId}",
+ "POST /api/v1/orders",
+ "PUT /api/v1/orders/{orderId}/cancel"
+]

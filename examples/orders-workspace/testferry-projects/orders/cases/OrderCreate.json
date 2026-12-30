@@ -1,0 +1,391 @@
+{
+  "name": "OrderCreate",
+  "endpoint": "POST /api/v1/orders",
+  "handler": "OrderController#create",
+  "oldTests": [
+    "OrderApiTest#createOrder",
+    "OrderApiTest#createOrderWithoutSymbol"
+  ],
+  "notes": {
+    "A4": "expected.body.id is #notNull",
+    "messages": "The order-created message is not checked. The topic exists in the local Kafka."
+  },
+  "skipped": {
+    "EP:accountId:missing": "same rule as symbol, checked there",
+    "EP:body:not valid JSON": "checked once for the whole service",
+    "EG:PriceClient#getPrice:the called service fails or times out": "the specification does not say what should happen, question asked in ORD-31"
+  },
+  "cleanup": [
+    "DELETE FROM ORDER_AUDIT",
+    "DELETE FROM CUSTOMER_ORDER"
+  ],
+  "shared": {
+    "seed": [
+      {
+        "table": "ACCOUNT",
+        "row": {
+          "ID": 1,
+          "TIER": "GOLD"
+        }
+      },
+      {
+        "table": "FEE_RULE",
+        "row": {
+          "TIER": "GOLD",
+          "RATE": 0.1
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "100001",
+      "name": "createOrder",
+      "oldTest": "OrderApiTest#createOrder",
+      "covers": [
+        "EP:order_side:BUY"
+      ],
+      "request": {
+        "path": "/api/v1/orders",
+        "headers": {
+          "X-User": "tester"
+        },
+        "body": {
+          "$file": "src/test/resources/legacy/create-order.json"
+        }
+      },
+      "expected": {
+        "from": "old test",
+        "code": 201,
+        "body": {
+          "id": "#notNull",
+          "status": "PENDING",
+          "fee": 1.5
+        }
+      },
+      "seed": [],
+      "stubs": [
+        {
+          "name": "getPrice",
+          "method": "GET",
+          "path": "/price-api/prices/ABC",
+          "status": 200,
+          "body": {
+            "price": 15,
+            "currency": "USD"
+          }
+        }
+      ]
+    },
+    {
+      "id": "100002",
+      "name": "createOrderWithoutSymbol",
+      "oldTest": "OrderApiTest#createOrderWithoutSymbol",
+      "covers": [
+        "EP:symbol:missing"
+      ],
+      "request": {
+        "path": "/api/v1/orders",
+        "headers": {
+          "X-User": "tester"
+        },
+        "body": {
+          "accountId": 1
+        }
+      },
+      "expected": {
+        "from": "old test",
+        "code": 400,
+        "body": ""
+      },
+      "seed": [],
+      "stubs": []
+    },
+    {
+      "id": "100003",
+      "name": "createOrderWithSmallestQuantity",
+      "oldTest": null,
+      "covers": [
+        "BVA:quantity:1"
+      ],
+      "request": {
+        "path": "/api/v1/orders",
+        "headers": {
+          "X-User": "tester"
+        },
+        "body": {
+          "accountId": 1,
+          "symbol": "ABC",
+          "quantity": 1,
+          "order_side": "BUY"
+        }
+      },
+      "expected": {
+        "from": "spec ORD-12 criterion 1",
+        "code": 201,
+        "body": {
+          "id": "#notNull",
+          "status": "PENDING",
+          "fee": 1.5
+        }
+      },
+      "seed": [],
+      "stubs": [
+        {
+          "name": "getPrice",
+          "method": "GET",
+          "path": "/price-api/prices/ABC",
+          "status": 200,
+          "body": {
+            "price": 15,
+            "currency": "USD"
+          }
+        }
+      ]
+    },
+    {
+      "id": "100004",
+      "name": "createOrderWithLargestValues",
+      "oldTest": null,
+      "covers": [
+        "BVA:quantity:5000",
+        "BVA:symbol:10 characters",
+        "EP:order_side:SELL"
+      ],
+      "request": {
+        "path": "/api/v1/orders",
+        "headers": {
+          "X-User": "tester"
+        },
+        "body": {
+          "accountId": 1,
+          "symbol": "ABCDEFGHIJ",
+          "quantity": 5000,
+          "order_side": "SELL"
+        }
+      },
+      "expected": {
+        "from": "spec ORD-12 criterion 1",
+        "code": 201,
+        "body": {
+          "id": "#notNull",
+          "status": "PENDING",
+          "fee": 1.5
+        }
+      },
+      "seed": [],
+      "stubs": [
+        {
+          "name": "getPrice",
+          "method": "GET",
+          "path": "/price-api/prices/ABCDEFGHIJ",
+          "status": 200,
+          "body": {
+            "price": 15,
+            "currency": "USD"
+          }
+        }
+      ]
+    },
+    {
+      "id": "100005",
+      "name": "rejectQuantityZero",
+      "oldTest": null,
+      "covers": [
+        "BVA:quantity:0"
+      ],
+      "request": {
+        "path": "/api/v1/orders",
+        "headers": {
+          "X-User": "tester"
+        },
+        "body": {
+          "accountId": 1,
+          "symbol": "ABC",
+          "quantity": 0,
+          "order_side": "BUY"
+        }
+      },
+      "expected": {
+        "from": "spec ORD-12 criterion 2",
+        "code": 400,
+        "body": ""
+      },
+      "seed": [],
+      "stubs": []
+    },
+    {
+      "id": "100006",
+      "name": "rejectQuantityAboveMaximum",
+      "oldTest": null,
+      "covers": [
+        "BVA:quantity:5001"
+      ],
+      "request": {
+        "path": "/api/v1/orders",
+        "headers": {
+          "X-User": "tester"
+        },
+        "body": {
+          "accountId": 1,
+          "symbol": "ABC",
+          "quantity": 5001,
+          "order_side": "BUY"
+        }
+      },
+      "expected": {
+        "from": "spec ORD-12 criterion 2",
+        "code": 400,
+        "body": ""
+      },
+      "seed": [],
+      "stubs": []
+    },
+    {
+      "id": "100007",
+      "name": "rejectSymbolOfSpaces",
+      "oldTest": null,
+      "covers": [
+        "EP:symbol:only spaces"
+      ],
+      "request": {
+        "path": "/api/v1/orders",
+        "headers": {
+          "X-User": "tester"
+        },
+        "body": {
+          "accountId": 1,
+          "symbol": "   ",
+          "quantity": 100,
+          "order_side": "BUY"
+        }
+      },
+      "expected": {
+        "from": "spec ORD-12 criterion 2",
+        "code": 400,
+        "body": ""
+      },
+      "seed": [],
+      "stubs": []
+    },
+    {
+      "id": "100008",
+      "name": "rejectSymbolTooLong",
+      "oldTest": null,
+      "covers": [
+        "BVA:symbol:11 characters"
+      ],
+      "request": {
+        "path": "/api/v1/orders",
+        "headers": {
+          "X-User": "tester"
+        },
+        "body": {
+          "accountId": 1,
+          "symbol": "ABCDEFGHIJK",
+          "quantity": 100,
+          "order_side": "BUY"
+        }
+      },
+      "expected": {
+        "from": "spec ORD-12 criterion 2",
+        "code": 400,
+        "body": ""
+      },
+      "seed": [],
+      "stubs": []
+    },
+    {
+      "id": "100009",
+      "name": "rejectUnknownSide",
+      "oldTest": null,
+      "covers": [
+        "EP:order_side:unknown value"
+      ],
+      "request": {
+        "path": "/api/v1/orders",
+        "headers": {
+          "X-User": "tester"
+        },
+        "body": {
+          "accountId": 1,
+          "symbol": "ABC",
+          "quantity": 100,
+          "order_side": "HOLD"
+        }
+      },
+      "expected": {
+        "from": "spec ORD-12 criterion 2",
+        "code": 400,
+        "body": ""
+      },
+      "seed": [],
+      "stubs": []
+    },
+    {
+      "id": "100010",
+      "name": "rejectMissingUser",
+      "oldTest": null,
+      "covers": [
+        "EP:X-User:missing"
+      ],
+      "request": {
+        "path": "/api/v1/orders",
+        "headers": {},
+        "body": {
+          "accountId": 1,
+          "symbol": "ABC",
+          "quantity": 100,
+          "order_side": "BUY"
+        }
+      },
+      "expected": {
+        "from": "spec ORD-12 criterion 2",
+        "code": 400,
+        "body": ""
+      },
+      "seed": [],
+      "stubs": []
+    },
+    {
+      "id": "100011",
+      "name": "rejectAmountAboveLimit",
+      "oldTest": null,
+      "covers": [
+        "BR:OrderServiceImpl#create:LimitExceededException"
+      ],
+      "request": {
+        "path": "/api/v1/orders",
+        "headers": {
+          "X-User": "tester"
+        },
+        "body": {
+          "accountId": 1,
+          "symbol": "BIG",
+          "quantity": 5000,
+          "order_side": "BUY"
+        }
+      },
+      "expected": {
+        "from": "spec ORD-12 criterion 3",
+        "code": 422,
+        "body": {
+          "code": "LIMIT"
+        }
+      },
+      "seed": [],
+      "stubs": [
+        {
+          "name": "getPrice",
+          "method": "GET",
+          "path": "/price-api/prices/BIG",
+          "status": 200,
+          "body": {
+            "price": 201,
+            "currency": "USD"
+          }
+        }
+      ]
+    }
+  ]
+}

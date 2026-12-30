@@ -1,0 +1,134 @@
+'use strict';
+const { UserError, fail } = require('./util');
+const { CMD, projectNames } = require('./paths');
+const { Project } = require('./project');
+const { version } = require('../package.json');
+
+const COMMANDS = {
+  ...require('./setup').setupCommands,
+  ...require('./workspace').workspaceCommands,
+  ...require('./next').nextCommands,
+  ...require('./prep').prepCommands,
+  ...require('./build').buildCommands,
+  ...require('./schema').schemaCommands,
+  ...require('./changes').changesCommands,
+  ...require('./dbquery').dbCommands,
+  ...require('./guard').guardCommands,
+  ...require('./report').reportCommands,
+};
+// Options of each command. A trailing "=" marks an option that needs a value.
+const OPTIONS = {
+  init: ['global', 'guard', 'mcp='],
+  scan: [],
+  add: ['service=', 'db=', 'tests='],
+  guide: [],
+  guard: ['strict'],
+  next: [],
+  status: [],
+  doctor: [],
+  plan: [],
+  changes: ['check'],
+  prep: ['name=', 'old='],
+  dbquery: ['where='],
+  build: ['run', 'force'],
+  gen: ['compare', 'force'],
+  check: [],
+  run: [],
+  report: [],
+  schema: ['db', 'write'],
+};
+const WITHOUT_PROJECT = ['init', 'scan', 'add', 'guide', 'guard'];
+
+const HELP = `testferry ${version}. Usage: ${CMD} <command> [-p <project>]
+
+Navigate
+  next [case]                  who does the next step, and how
+  status                       progress of all cases
+  changes [--check]            new, changed and removed endpoints of the service
+  report                       traceability and completion report
+  guide case|new|db|fail|setup instructions for one kind of step
+Workspace
+  init [--global]              write the Kiro skill (--global: for all workspaces)
+  init --guard[=strict]        also block writing through the database MCP server
+       [--mcp <server>]        (strict: allow only the queries of dbquery)
+  scan                         find the repositories of the workspace
+  add <name>                   register a project
+       [--service <folder>] [--db <folder>] [--tests <folder>]
+  doctor                       check the setup of a project
+Work
+  plan                         all endpoints, smallest first
+  prep "POST /orders"          write the work packet and the case file
+       [--name CreateOrder] [--old OldTest,OtherTest#method]
+  dbquery <case> --where "T_ORDER: ID = 5"
+                               masked SELECTs for the database MCP tool
+  build <case> [--run]         generate the files and check them
+  run <case>                   compile, then run the test twice
+  check [case]                 check one case, or all
+  gen <case> --compare         compare the output with existing files
+  schema audit                 compare the init schema with the DB repository
+  schema show <name> [--db]    print one object
+  schema add <a,b> [--write]   copy objects from the DB repository
+
+-p can be left out when there is only one project.
+Exit codes: 0 success, 1 problems found, 2 wrong use or blocked.`;
+
+// Splits the command line. Unknown options are an error, so that a typo is never ignored.
+function parse(argv) {
+  const [command, ...rest] = argv[0] && argv[0].startsWith('-') ? [undefined, ...argv] : argv;
+  const allowed = [...(OPTIONS[command] || []), 'p=', 'project=', 'help', 'version'];
+  const options = {};
+  const args = [];
+  for (let i = 0; i < rest.length; i++) {
+    const m = /^(?:--([a-z][\w-]*)|-([a-z]))(?:=([\s\S]*))?$/.exec(rest[i]);
+    if (!m) {
+      args.push(rest[i]);
+      continue;
+    }
+    const name = m[1] || m[2];
+    const needsValue = allowed.includes(`${name}=`);
+    if (!needsValue && !allowed.includes(name))
+      fail(`Unknown option ${rest[i]}${command ? ` for "${command}"` : ''}. See: ${CMD} --help`);
+    if (m[3] !== undefined) options[name] = m[3];
+    else if (!needsValue) options[name] = true;
+    else if (rest[i + 1] === undefined || /^--?[a-z]/.test(rest[i + 1])) fail(`${rest[i]} needs a value`);
+    else options[name] = rest[++i];
+  }
+  return { command, args, options };
+}
+
+function dispatch(argv) {
+  const known = (c) => Object.prototype.hasOwnProperty.call(COMMANDS, c);
+  if (argv[0] && !argv[0].startsWith('-') && !known(argv[0])) {
+    console.log(`Unknown command: ${argv[0]}\n\n${HELP}`);
+    return 2;
+  }
+  const { command, args, options } = parse(argv);
+  if (options.version) {
+    console.log(version);
+    return 0;
+  }
+  if (!command || options.help) {
+    console.log(HELP);
+    return 0;
+  }
+  if (WITHOUT_PROJECT.includes(command)) return COMMANDS[command](null, args, options) || 0;
+  const names = projectNames();
+  const name = options.p || options.project || (names.length === 1 ? names[0] : null);
+  if (!name && command !== 'next')
+    fail(
+      names.length ? `Add -p <project>. Projects: ${names.join(', ')}` : `No project yet. Run: ${CMD} scan`,
+    );
+  return COMMANDS[command](name ? new Project(name) : null, args, options) || 0;
+}
+
+function main(argv) {
+  try {
+    return dispatch(argv);
+  } catch (e) {
+    if (!(e instanceof UserError)) throw e;
+    console.error(`testferry: ${e.message}`);
+    return 2;
+  }
+}
+
+module.exports = { COMMANDS, OPTIONS, HELP, parse, main };

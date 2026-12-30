@@ -1,0 +1,17 @@
+# Fill a case file
+
+Replace every "?" with a value. Take the values from the packet. Delete keys that the case does not need.
+
+- expected.from: "old test", or "spec <ticket and criterion>", or "observed".
+- covers: ids of the "Test conditions" in the packet that the case checks. For an old test they are optional.
+- seed: rows as JSON. testferry writes INSERT and DELETE and sorts them by foreign key. Remove tables that the case does not need. Dates are "2026-01-31" or "2026-01-31 10:00:00". Use "sql:SYSDATE" for an SQL expression.
+- shared.seed: rows that several cases use, written once.
+- cleanup: extra DELETE statements for rows that the service itself writes. They run before the generated ones.
+- {"$file": "path/from/the/test/repository.json"}: use an existing file as request or expected body. Prefer this to copying a large body.
+- notes.messages: how the test covers Kafka or RabbitMQ messages, if the endpoint sends any.
+- notes: for each assertion marked NOTE NEEDED, say where it is covered, for example "A3": "expected.body.items". If it cannot be carried over, write "LOST: reason". Only the user can approve it.
+- stubs: the answers of other services. The old tests called the real ones, so their answers are not in the old test: derive them from the old expected body and the code path. Remove a stub from a case in which the call does not happen.
+
+If a value is still unclear, open only the line ranges under "Code path". If it stays unclear, ask the user. Do not guess a business value.
+
+Fix each ERROR of `build` in the case file. Fix each WARN too, or tell the user why it is fine.
