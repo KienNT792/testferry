@@ -62,6 +62,7 @@ an unknown requirement.
 | REQ-18 | Rejects wrong use with a clear message and exit code 2                              | low    |
 | REQ-19 | Reports traceability, coverage, results and residual risks                          | medium |
 | REQ-20 | Runs on Windows and Linux without other packages                                    | high   |
+| REQ-21 | Pairs service and test repositories, and uses no pair before a person confirmed it  | high   |
 
 ## Entry and exit criteria
 

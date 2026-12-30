@@ -2,11 +2,13 @@
 const { UserError, fail } = require('./util');
 const { CMD, projectNames } = require('./paths');
 const { Project } = require('./project');
+const { allPairs } = require('./pair');
 const { version } = require('../package.json');
 
 const COMMANDS = {
   ...require('./setup').setupCommands,
   ...require('./workspace').workspaceCommands,
+  ...require('./pair').pairCommands,
   ...require('./next').nextCommands,
   ...require('./prep').prepCommands,
   ...require('./build').buildCommands,
@@ -20,7 +22,7 @@ const COMMANDS = {
 const OPTIONS = {
   init: ['global', 'guard', 'mcp='],
   scan: [],
-  add: ['service=', 'db=', 'tests='],
+  pair: ['service=', 'tests=', 'db=', 'like=', 'all', 'yes'],
   guide: [],
   guard: ['strict'],
   next: [],
@@ -37,7 +39,7 @@ const OPTIONS = {
   report: [],
   schema: ['db', 'write'],
 };
-const WITHOUT_PROJECT = ['init', 'scan', 'add', 'guide', 'guard'];
+const WITHOUT_PROJECT = ['init', 'scan', 'pair', 'guide', 'guard'];
 
 const HELP = `testferry ${version}. Usage: ${CMD} <command> [-p <project>]
 
@@ -51,9 +53,14 @@ Workspace
   init [--global]              write the Kiro skill (--global: for all workspaces)
   init --guard[=strict]        also block writing through the database MCP server
        [--mcp <server>]        (strict: allow only the queries of dbquery)
-  scan                         find the repositories of the workspace
-  add <name>                   register a project
-       [--service <folder>] [--db <folder>] [--tests <folder>]
+  scan                         list the repositories of the workspace
+  pair                         show the pairs of service and test repositories
+  pair add [name]              enter a pair, or save all suggestions with --all
+       [--service <folder>] [--tests <folder>] [--db <folder>]
+  pair set <name>              change the folders of a pair (options as above)
+  pair confirm [name]          check a pair and confirm it. Only a person does this
+       [--yes] [--like <project>]
+  pair remove <name>           forget a pair
   doctor                       check the setup of a project
 Work
   plan                         all endpoints, smallest first
@@ -116,14 +123,21 @@ function dispatch(argv) {
   const name = options.p || options.project || (names.length === 1 ? names[0] : null);
   if (!name && command !== 'next')
     fail(
-      names.length ? `Add -p <project>. Projects: ${names.join(', ')}` : `No project yet. Run: ${CMD} scan`,
+      !names.length && Object.keys(allPairs()).length
+        ? `No pair is confirmed yet. A person runs: ${CMD} pair confirm`
+        : names.length
+          ? `Add -p <project>. Projects: ${names.join(', ')}`
+          : `No project yet. Run: ${CMD} pair`,
     );
-  return COMMANDS[command](name ? new Project(name) : null, args, options) || 0;
+  const project = name ? new Project(name) : null;
+  if (project && !project.confirmed && command !== 'next')
+    fail(`The pair ${name} is not confirmed. A person runs: ${CMD} pair confirm ${name}`);
+  return COMMANDS[command](project, args, options) || 0;
 }
 
-function main(argv) {
+async function main(argv) {
   try {
-    return dispatch(argv);
+    return (await dispatch(argv)) || 0;
   } catch (e) {
     if (!(e instanceof UserError)) throw e;
     console.error(`testferry: ${e.message}`);

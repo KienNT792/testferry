@@ -28,8 +28,8 @@ testferry splits the work:
 ## Requirements
 
 - Node.js 18 or newer. testferry has no other dependency and needs no network.
-- A Java service with Spring annotations, an Oracle schema as SQL files and a component test repository, all in
-  one folder.
+- A Java service with Spring annotations and a component test repository with the Oracle schema as SQL file. A
+  database repository is useful, but optional.
 
 ## Quick start
 
@@ -59,17 +59,17 @@ For your own services, put the testferry folder next to your repositories:
 ```text
 workspace/
   testferry/                this repository
-  orders-service/           Java service
-  orders-db/                SQL files
-  orders-component-test/    component tests
+  services/                 Java services, in any folder structure
+  component-tests/          their component test repositories
+  database/                 SQL files, optional
   testferry-projects/       your data, made by testferry
 ```
 
 ```sh
-node testferry/bin/testferry.js init        # writes the skill for the Kiro agent
-node testferry/bin/testferry.js scan        # finds the repositories
-node testferry/bin/testferry.js add orders  # registers a project
-node testferry/bin/testferry.js next        # says what to do next, again and again
+node testferry/bin/testferry.js init          # writes the skill for the Kiro agent
+node testferry/bin/testferry.js pair          # suggests which service and tests belong together
+node testferry/bin/testferry.js pair add      # asks for the folders of a pair and saves it
+node testferry/bin/testferry.js next          # says what to do next, again and again
 ```
 
 Continue with [Getting started](docs/getting-started.md).
@@ -92,6 +92,8 @@ flowchart LR
   R --> X[report: traceability]
 ```
 
+- **You confirm each pair.** testferry shows how many endpoints of the service the tests really call. It works with a
+  pair only after a person confirmed it. See [Pairs](docs/pairs.md).
 - **Templates are yours.** testferry does not force a test framework on you. The three templates produce the
   files that your team already writes by hand. See [Templates](docs/templates.md).
 - **No assertion gets lost.** Every assertion of an old test must appear in the new case, or a person approves
@@ -105,16 +107,17 @@ flowchart LR
 
 ## Documentation
 
-| Document                                   | Content                                            |
-| ------------------------------------------ | -------------------------------------------------- |
-| [Getting started](docs/getting-started.md) | from an empty workspace to the first finished test |
-| [Commands](docs/commands.md)               | every command, option and exit code                |
-| [Case file](docs/case-file.md)             | the JSON that you or the agent fills               |
-| [Templates](docs/templates.md)             | syntax and values                                  |
-| [Test design](docs/test-design.md)         | how test conditions are derived and covered        |
-| [Database access](docs/database.md)        | masked queries, approval, hook for MCP servers     |
-| [Architecture](docs/architecture.md)       | modules, data flow and design decisions            |
-| [Testing](docs/testing.md)                 | how testferry itself is tested                     |
+| Document                                   | Content                                                 |
+| ------------------------------------------ | ------------------------------------------------------- |
+| [Getting started](docs/getting-started.md) | from an empty workspace to the first finished test      |
+| [Pairs](docs/pairs.md)                     | which service and which test repository belong together |
+| [Commands](docs/commands.md)               | every command, option and exit code                     |
+| [Case file](docs/case-file.md)             | the JSON that you or the agent fills                    |
+| [Templates](docs/templates.md)             | syntax and values                                       |
+| [Test design](docs/test-design.md)         | how test conditions are derived and covered             |
+| [Database access](docs/database.md)        | masked queries, approval, hook for MCP servers          |
+| [Architecture](docs/architecture.md)       | modules, data flow and design decisions                 |
+| [Testing](docs/testing.md)                 | how testferry itself is tested                          |
 
 ## Limits
 

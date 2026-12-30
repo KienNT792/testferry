@@ -36,7 +36,10 @@ class Workspace {
     return this.path('orders-service/src/main/java/com/example/orders', name);
   }
   run(...args) {
-    const r = spawnSync(process.execPath, [BIN, ...args], {
+    return this.node(BIN, ...args);
+  }
+  node(...args) {
+    const r = spawnSync(process.execPath, args, {
       cwd: this.dir,
       encoding: 'utf8',
       env: {
@@ -47,6 +50,18 @@ class Workspace {
       },
     });
     return { code: r.status, out: (r.stdout + r.stderr).replace(/\r\n/g, '\n') };
+  }
+  // Runs a command that asks questions and gives the answers of a person.
+  answer([command, ...args], answers) {
+    const script = this.path('answer.js');
+    writeText(
+      script,
+      `const answers = ${JSON.stringify(answers)};
+const { pairCommands } = require(${JSON.stringify(path.join(HOME, 'src/pair'))});
+const ask = async (question) => { console.log(question); return answers.shift(); };
+pairCommands.${command}(null, ${JSON.stringify(args)}, {}, ask).then((code) => { process.exitCode = code; });`,
+    );
+    return this.node(script);
   }
   // Changes one JSON file of the project data.
   edit(file, change) {
@@ -91,6 +106,7 @@ function repositories(t) {
 function project(t, { approved = true } = {}) {
   const w = repositories(t);
   for (const f of ['config.json', 'templates']) copy(`testferry-projects/orders/${f}`, w.data(f));
+  copy('testferry-projects/pairs.json', w.path('testferry-projects/pairs.json'));
   writeJson(w.data('approvals.json'), { templates: approved });
   writeText(
     w.tests('fake-maven.js'),

@@ -5,6 +5,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+### Added
+
+- `pair` maps each service to its component test repository. It suggests pairs by the endpoints that the tests call,
+  asks for the folders, and saves everything in `testferry-projects/pairs.json`.
+- testferry works with a pair only after a person confirmed it. A changed folder needs a new confirmation.
+- `pair confirm --like <project>` takes over templates and settings of another project.
+- Services and tests can lie in separate folders with many repositories each.
+- The tool can lie deeper in the workspace, for example in `script/testferry`.
+
+### Changed
+
+- The database repository is optional.
+- `service`, `db` and `testRepo` moved from `config.json` to `pairs.json`. `pair confirm` moves them for existing projects.
+
+### Removed
+
+- `add`. Use `pair add`.
+
 ## [0.4.0] - 2026-12-30
 
 First public version.
@@ -20,5 +40,6 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/KienNT792/testferry/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/KienNT792/testferry/releases/tag/v0.4.0

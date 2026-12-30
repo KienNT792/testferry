@@ -15,20 +15,21 @@ lies in JSON files that people can read and review.
 
 ## Modules
 
-| Module                                    | Task                                                           |
-| ----------------------------------------- | -------------------------------------------------------------- |
-| `cli.js`, `paths.js`                      | command line, exit codes, location of workspace and data       |
-| `sql.js`, `java.js`                       | read SQL and Java text                                         |
-| `trace.js`, `shape.js`                    | calls of an endpoint, JSON shapes, exceptions, unfinished code |
-| `old-tests.js`                            | find old tests and their assertions                            |
-| `design.js`                               | test conditions                                                |
-| `project.js`                              | configuration, case files, approvals, state                    |
-| `packet.js`, `prep.js`                    | work packet and case skeleton                                  |
-| `seed.js`, `template.js`                  | SQL statements, values for templates, rendering                |
-| `build.js`, `check.js`, `schema.js`       | generate, check, run, init schema                              |
-| `next.js`, `changes.js`, `report.js`      | navigation, change detection, report                           |
-| `dbquery.js`, `guard.js`                  | masked queries, hook                                           |
-| `workspace.js`, `setup.js`, `guides/*.md` | scan, registration, `doctor`, `plan`, texts for the agent      |
+| Module                                    | Task                                                                   |
+| ----------------------------------------- | ---------------------------------------------------------------------- |
+| `cli.js`, `paths.js`                      | command line, exit codes, location of workspace and data               |
+| `repos.js`, `pairs.js`, `pair.js`         | find repositories, store pairs with their evidence, commands for pairs |
+| `sql.js`, `java.js`                       | read SQL and Java text                                                 |
+| `trace.js`, `shape.js`                    | calls of an endpoint, JSON shapes, exceptions, unfinished code         |
+| `old-tests.js`                            | find old tests and their assertions                                    |
+| `design.js`                               | test conditions                                                        |
+| `project.js`                              | configuration, case files, approvals, state                            |
+| `packet.js`, `prep.js`                    | work packet and case skeleton                                          |
+| `seed.js`, `template.js`                  | SQL statements, values for templates, rendering                        |
+| `build.js`, `check.js`, `schema.js`       | generate, check, run, init schema                                      |
+| `next.js`, `changes.js`, `report.js`      | navigation, change detection, report                                   |
+| `dbquery.js`, `guard.js`                  | masked queries, hook                                                   |
+| `workspace.js`, `setup.js`, `guides/*.md` | `init`, `scan`, `doctor`, `plan`, texts for the agent                  |
 
 ## Decisions
 
@@ -39,6 +40,7 @@ lies in JSON files that people can read and review.
 | Templates belong to the user                  | each team has its own base class, data format and stub server                                       |
 | A case file instead of generated code to edit | small to review, and the same check runs for people and agents                                      |
 | `next` prints one step                        | an agent needs few instructions and cannot skip an approval                                         |
+| A person confirms each pair of repositories   | everything else depends on it, and similar names are easy to mix up                                 |
 | Approvals in a separate file                  | the diff shows who accepted a risk                                                                  |
 | Unclear means blocked                         | an unknown option, an open value or an unreadable database call is an error, never a guess          |
 | Data outside the tool folder                  | an update cannot overwrite it, and it cannot get into this repository                               |

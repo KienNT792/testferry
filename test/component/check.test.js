@@ -1,7 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { servesPath, csvRows } = require('../../src/check');
+const { csvRows } = require('../../src/check');
+const { servesPath } = require('../../src/java');
 const { placeholders, mask } = require('../../src/project');
 
 test('[REQ-09] matches stub paths with the paths of the client', () => {

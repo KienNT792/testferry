@@ -1,0 +1,8 @@
+{
+  "orders": {
+    "service": "orders-service",
+    "testRepo": "orders-component-test",
+    "db": "orders-db",
+    "confirmed": "23e12afcf1"
+  }
+}

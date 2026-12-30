@@ -1,6 +1,7 @@
 'use strict';
 const { PLACEHOLDER, read, isFile, uniq } = require('./util');
 const { objName } = require('./sql');
+const { servesPath } = require('./java');
 const { trace } = require('./trace');
 const { str } = require('./template');
 const { json, placeholders, mask } = require('./project');
@@ -74,17 +75,6 @@ function checkSeed(pr, s, E, W) {
         W(`${w}: ${tab.name}.${f.columns.join('+')} = ${v.join(', ')} has no parent row in ${f.table}`);
     }
   }
-}
-// True when a stub path such as /prices/ABC answers the client path /prices/{symbol}. The stub may have a
-// prefix that the code does not show, for example the context path of the other service.
-function servesPath(stub, client) {
-  const parts = (p) => p.split('?')[0].split('/').filter(Boolean);
-  const have = parts(stub);
-  const want = parts(client);
-  const from = have.length - want.length;
-  return (
-    from >= 0 && want.every((w, i) => /[{*]/.test(w) || /[{*]/.test(have[from + i]) || w === have[from + i])
-  );
 }
 function csvRows(t, d) {
   const rows = [[]];
@@ -288,4 +278,4 @@ function check(pr, n) {
   return out;
 }
 
-module.exports = { checkSeed, servesPath, csvRows, checkAssertions, check };
+module.exports = { checkSeed, csvRows, checkAssertions, check };

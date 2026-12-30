@@ -3,8 +3,9 @@ const fs = require('fs');
 const path = require('path');
 const { PLACEHOLDER, UserError, posix, read, isFile, fail, write, walk } = require('./util');
 const { WS, PROJECTS, CMD, projectNames } = require('./paths');
-const { loadSchema } = require('./sql');
+const { loadSchema, Schema } = require('./sql');
 const { Java, pathKey, endpoints } = require('./java');
+const { PAIRS, FIELDS, loadPairs, isConfirmed, oldPair } = require('./pairs');
 
 function json(f) {
   try {
@@ -34,12 +35,12 @@ class Project {
     this.dir = path.join(PROJECTS, name);
     if (!isFile(this.k('config.json')))
       fail(`Project "${name}" does not exist. Projects: ${projectNames().join(', ') || 'none'}`);
-    this.cfg = json(this.k('config.json'));
+    const own = json(this.k('config.json'));
+    this.pair = loadPairs()[name] || oldPair(own);
+    this.confirmed = isConfirmed(this.pair);
+    this.cfg = { ...own, ...(this.pair || {}) };
     this.conf = this.rel(this.k('config.json'));
-    this.repo = path.resolve(
-      WS,
-      this.cfg.testRepo && this.cfg.testRepo !== PLACEHOLDER ? this.cfg.testRepo : '.',
-    );
+    this.repo = path.resolve(WS, this.cfg.testRepo || '.');
   }
   // A file in the data folder of the project.
   k(rel) {
@@ -58,10 +59,11 @@ class Project {
   }
   need(key) {
     const v = this.cfg[key];
-    if (!v || v === PLACEHOLDER) fail(`${this.conf}: fill "${key}"`);
+    const at = FIELDS.includes(key) ? this.rel(PAIRS) : this.conf;
+    if (!v || v === PLACEHOLDER) fail(`${at}: fill "${key}"`);
     const bases = ['tests', 'initSchema'].includes(key) ? [this.repo, WS] : [WS];
     const f = bases.map((b) => path.resolve(b, v)).find((x) => fs.existsSync(x));
-    return f || fail(`${this.conf}: "${key}" does not exist: ${v}`);
+    return f || fail(`${at}: "${key}" does not exist: ${v}`);
   }
   get java() {
     return (this._java ??= new Java(this.need('service')));
@@ -73,7 +75,7 @@ class Project {
     return (this._init ??= loadSchema(this.need('initSchema')));
   }
   get db() {
-    return (this._db ??= loadSchema(this.need('db')));
+    return (this._db ??= this.cfg.db ? loadSchema(this.need('db')) : new Schema([]));
   }
   get endpoints() {
     return (this._ep ??= endpoints(this.java));

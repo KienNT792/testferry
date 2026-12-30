@@ -268,6 +268,19 @@ const pathKey = (p) =>
     .replace(/\{[^}]*\}/g, '{}')
     .replace(/\/+$/, '')
     .toLowerCase();
+// True when a concrete path such as /prices/ABC belongs to the declared path /prices/{symbol}. The concrete path
+// may have a prefix that the code does not show, for example a context path. With "literal", at least one
+// segment must be equal and not only match a variable.
+function servesPath(concrete, declared, literal) {
+  const parts = (p) => p.split('?')[0].split('/').filter(Boolean);
+  const have = parts(concrete);
+  const want = parts(declared);
+  const from = have.length - want.length;
+  if (from < 0) return false;
+  const equal = (w, i) => w === have[from + i];
+  const open = (w, i) => /[{*]/.test(w) || /[{*]/.test(have[from + i]);
+  return want.every((w, i) => equal(w, i) || open(w, i)) && (!literal || want.some(equal));
+}
 // owner is the controller. It differs from the type of the method when the mapping sits on an interface.
 function mappings(java, m, owner = m.type) {
   const out = [];
@@ -312,6 +325,7 @@ module.exports = {
   VERBS,
   joinPath,
   pathKey,
+  servesPath,
   mappings,
   endpoints,
 };

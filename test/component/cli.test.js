@@ -63,6 +63,16 @@ test('[REQ-01] finds the workspace from the current folder', (t) => {
   assert.equal(findWorkspace({ env: { TESTFERRY_WORKSPACE: deep }, cwd: dir, script }), deep);
 });
 
+test('[REQ-01] finds the workspace when the tool lies in a folder below it', (t) => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'testferry-deep-')));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const home = path.join(dir, 'script', 'testferry');
+  const script = path.join(home, 'bin', 'testferry.js');
+  assert.equal(findWorkspace({ env: {}, cwd: dir, script, home }), path.join(dir, 'script'));
+  fs.mkdirSync(path.join(dir, '.kiro'));
+  assert.equal(findWorkspace({ env: {}, cwd: dir, script, home }), dir);
+});
+
 test('[REQ-01] uses the current folder when the tool was installed with npm', (t) => {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'testferry-npm-')));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));

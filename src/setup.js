@@ -12,9 +12,6 @@ const { guarded } = require('./guard');
 const { table, tableState, routineState, routineTables, stage } = require('./seed');
 
 const DEFAULT_CONFIG = {
-  service: PLACEHOLDER,
-  db: PLACEHOLDER,
-  testRepo: PLACEHOLDER,
   tests: 'src/test/java',
   initSchema: PLACEHOLDER,
   firstId: 100001,
@@ -121,7 +118,11 @@ const setupCommands = {
       console.log(`${ok ? 'ok   ' : 'ERROR'} ${t}`);
     };
     line(Number(process.versions.node.split('.')[0]) >= 18, `Node.js ${process.versions.node}`);
-    for (const k of ['service', 'db', 'testRepo', 'tests', 'initSchema']) {
+    for (const k of ['service', 'testRepo', 'db', 'tests', 'initSchema']) {
+      if (k === 'db' && !pr.cfg.db) {
+        console.log('note  no database repository in the pair');
+        continue;
+      }
       try {
         line(true, `${k}: ${pr.rel(pr.need(k))}`);
       } catch (e) {
@@ -171,7 +172,7 @@ const setupCommands = {
       pr.tests.types.length > 0,
       `${pr.tests.types.flatMap((t) => t.methods.filter(isTest)).length} test methods`,
     );
-    for (const k of ['init', 'db'])
+    for (const k of pr.cfg.db ? ['init', 'db'] : ['init'])
       line(
         pr[k].objects.length > 0,
         `${k}: ${n(pr[k], 'TABLE')} tables, ${n(pr[k], 'PROCEDURE')} procedures, ${n(pr[k], 'FUNCTION')} functions, ${n(pr[k], 'PACKAGE BODY')} package bodies`,

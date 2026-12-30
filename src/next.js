@@ -5,8 +5,10 @@ const { json, placeholders, Project } = require('./project');
 const { routineObject, stage } = require('./seed');
 const { planRows } = require('./setup');
 const { changes } = require('./changes');
+const { isConfirmed } = require('./pairs');
+const { allPairs } = require('./pair');
 
-const CORE = ['service', 'db', 'testRepo', 'tests', 'initSchema'];
+const CORE = ['service', 'testRepo', 'tests', 'initSchema'];
 const openCore = (pr) =>
   CORE.filter((k) => {
     try {
@@ -68,7 +70,14 @@ function caseStep(pr, n) {
     help: 'fail',
   };
 }
+// Every result depends on the right pair of repositories, so this comes before everything else.
+const pairStep = (name) => ({
+  who: 'user',
+  what: `check that the repositories of ${name} belong together, and confirm the pair`,
+  run: `${CMD} pair confirm ${name}`,
+});
 function setupStep(pr) {
+  if (!pr.confirmed) return pairStep(pr.name);
   const core = openCore(pr);
   if (core.length)
     return {
@@ -195,24 +204,35 @@ function summary(pr) {
 
 const nextCommands = {
   next(pr, args) {
+    const open = Object.entries(allPairs()).filter(([, p]) => !isConfirmed(p));
     if (pr) {
       console.log(`PROJECT ${pr.name}: ${summary(pr)}`);
       if (args[0] && !isFile(pr.caseFile(args[0])))
         fail(`No case ${args[0]}. Cases: ${pr.names().join(', ') || 'none'}`);
       if (args[0]) showNext(pr, args[0]);
       else print(projectStep(pr));
+      const others = open.map(([n]) => n).filter((n) => n !== pr.name);
+      if (others.length)
+        console.log(`note Pairs that nobody confirmed yet: ${others.join(', ')}. See: ${CMD} pair`);
       return 0;
     }
     const names = projectNames();
-    if (!names.length) {
+    if (!names.length && !open.length) {
       print({
         who: 'agent',
-        what: 'register a project. See which repositories belong together',
-        run: `${CMD} scan`,
+        what: 'show the user which service and component test repositories belong together',
+        run: `${CMD} pair`,
       });
       return 0;
     }
     for (const n of names) console.log(`PROJECT ${n}: ${summary(new Project(n))}`);
+    if (open.length) {
+      console.log(`Not confirmed: ${open.map(([n]) => n).join(', ')}`);
+      if (names.every((n) => open.some(([o]) => o === n))) {
+        print(pairStep(open[0][0]));
+        return 0;
+      }
+    }
     print({ who: 'user', what: 'choose a project', run: `${CMD} next -p <project>` });
     return 0;
   },

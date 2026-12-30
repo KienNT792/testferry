@@ -3,62 +3,15 @@ const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { repositories, project, readJson, readText, writeJson } = require('../support/workspace');
+const { repositories, project, readText, writeJson } = require('../support/workspace');
 
-test('[REQ-01] scans the workspace and registers a project', (t) => {
+test('[REQ-01] lists the repositories of the workspace', (t) => {
   const w = repositories(t);
   const scan = w.run('scan');
   assert.equal(scan.code, 0, scan.out);
   assert.match(scan.out, /service +orders-service/);
   assert.match(scan.out, /db +orders-db /);
-  assert.match(scan.out, /test +orders-component-test/);
-  assert.match(scan.out, /add orders\n/);
-  assert.equal(w.run('add', 'orders').code, 0);
-  const c = readJson(w.data('config.json'));
-  assert.deepEqual(
-    [c.service, c.db, c.testRepo, c.tests, c.initSchema],
-    ['orders-service', 'orders-db', 'orders-component-test', 'src/test/java', 'docker/init.sql'],
-  );
-  const again = w.run('add', 'orders');
-  assert.equal(again.code, 2);
-  assert.match(again.out, /exists already/);
-});
-
-test('[REQ-01] handles several projects and folders that group repositories', (t) => {
-  const w = repositories(t);
-  for (const [from, to] of [
-    ['orders-service', 'service'],
-    ['orders-db', 'database'],
-    ['orders-component-test', 'auto-test'],
-  ])
-    fs.cpSync(w.path(from), w.path('billing', to), { recursive: true });
-  const scan = w.run('scan').out;
-  assert.match(scan, /add orders\n/);
-  assert.match(scan, /add billing\n/);
-  assert.equal(w.run('add', 'billing').code, 0);
-  assert.equal(readJson(w.path('testferry-projects/billing/config.json')).testRepo, 'billing/auto-test');
-  w.run('add', 'orders');
-
-  assert.match(w.run('next').out, /PROJECT billing[\s\S]*PROJECT orders[\s\S]*NEXT user: choose/);
-  const plan = w.run('plan');
-  assert.equal(plan.code, 2);
-  assert.match(plan.out, /Add -p <project>. Projects: billing, orders/);
-  assert.match(w.run('plan', '-p', 'billing').out, /3 endpoints/);
-  assert.match(w.run('plan', '-p', 'nothing').out, /does not exist/);
-
-  const own = w.run(
-    'add',
-    'mixed',
-    '--service',
-    'orders-service',
-    '--db',
-    'billing/database',
-    '--tests',
-    'orders-component-test',
-  );
-  assert.equal(own.code, 0, own.out);
-  assert.equal(readJson(w.path('testferry-projects/mixed/config.json')).db, 'billing/database');
-  assert.match(w.run('add', 'other', '--db', 'missing').out, /Folder not found: missing/);
+  assert.match(scan.out, /tests +orders-component-test/);
 });
 
 test('[REQ-13] writes the instructions for the agent', (t) => {

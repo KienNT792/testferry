@@ -50,9 +50,10 @@ In a pair, `{{csv 0}}` and `{{csv 1}}` are the two statements. The second one is
 
 ## Settings
 
+The folders of the repositories are not here but in `pairs.json`. See [Pairs](pairs.md).
+
 | Key in `config.json`                | Meaning                                                                                        |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `service`, `db`, `testRepo`         | folders, from the workspace                                                                    |
 | `tests`, `initSchema`               | old tests and init schema, from the test repository                                            |
 | `firstId`                           | first case id                                                                                  |
 | `testClass`                         | name of the test class, for example `{{suite}}Test`                                            |

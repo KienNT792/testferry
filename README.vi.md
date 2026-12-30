@@ -22,7 +22,8 @@ tự bịa phần không tìm thấy.
 ## Yêu cầu
 
 - Node.js 18 trở lên. Không cần package nào khác, không cần mạng.
-- Service Java dùng annotation của Spring, schema Oracle dạng file SQL và repo component test, đặt chung một thư mục.
+- Service Java dùng annotation của Spring và repo component test có init schema Oracle dạng file SQL. Repo database
+  không bắt buộc.
 
 ## Chạy thử ví dụ
 
@@ -41,18 +42,32 @@ Nếu máy không dùng được Git với GitHub, chọn **Code > Download ZIP*
 ```text
 workspace/
   testferry/                repo này
-  orders-service/           service Java
-  orders-db/                file SQL
-  orders-component-test/    component test
+  services/                 các repo service, cấu trúc thư mục tùy ý
+  component-tests/          các repo component test tương ứng
+  database/                 file SQL, không bắt buộc
   testferry-projects/       dữ liệu của bạn, do testferry tạo
 ```
 
 ```bat
 node testferry\bin\testferry.js init
-node testferry\bin\testferry.js scan
-node testferry\bin\testferry.js add orders
+node testferry\bin\testferry.js pair
+node testferry\bin\testferry.js pair add
 node testferry\bin\testferry.js next
 ```
+
+### Map cặp repo service và component test
+
+| Lệnh                                 | Tác dụng                                                         |
+| ------------------------------------ | ---------------------------------------------------------------- |
+| `pair`                               | Xem các cặp đã lưu, cặp được gợi ý và repo chưa có cặp           |
+| `pair add`                           | Hỏi lần lượt đường dẫn service, component test, database rồi lưu |
+| `pair add --all`                     | Lưu tất cả cặp được gợi ý, sau đó hỏi xác nhận từng cặp          |
+| `pair set <tên> --tests <đường dẫn>` | Sửa đường dẫn. Cặp đã sửa phải xác nhận lại                      |
+| `pair confirm <tên>`                 | Hiện căn cứ và hỏi xác nhận                                      |
+| `pair remove <tên>`                  | Xóa cặp khỏi danh sách, không đụng vào repo                      |
+
+Các cặp nằm trong `testferry-projects/pairs.json`. Căn cứ để xác nhận là số endpoint của service mà test thực sự gọi,
+không chỉ là tên thư mục. testferry không làm việc với cặp chưa được xác nhận.
 
 Lệnh `next` luôn cho biết ai làm bước tiếp theo và làm thế nào:
 

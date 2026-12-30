@@ -1,5 +1,6 @@
 'use strict';
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { posix, isDir, isFile } = require('./util');
 
@@ -13,13 +14,23 @@ const DATA = 'testferry-projects';
 const isInstalled = (script) =>
   /[\\/]node_modules[\\/]/.test(script) || !/\.js$/.test(path.basename(script || 'x.js'));
 
-function findWorkspace({ env = process.env, cwd = process.cwd(), script = process.argv[1] || '' } = {}) {
+function findWorkspace({
+  env = process.env,
+  cwd = process.cwd(),
+  script = process.argv[1] || '',
+  home = HOME,
+} = {}) {
   if (env.TESTFERRY_WORKSPACE) return path.resolve(env.TESTFERRY_WORKSPACE);
   for (let d = path.resolve(cwd); ; d = path.dirname(d)) {
     if (isDir(path.join(d, DATA))) return d;
     if (path.dirname(d) === d) break;
   }
-  return isInstalled(script) ? path.resolve(cwd) : path.dirname(HOME);
+  if (isInstalled(script)) return path.resolve(cwd);
+  // The tool may lie deeper, for example in scripts/testferry. The .kiro folder marks the workspace, except
+  // the one in the home folder, which holds the settings of the user.
+  for (let d = path.dirname(home); path.dirname(d) !== d; d = path.dirname(d))
+    if (d !== os.homedir() && isDir(path.join(d, '.kiro'))) return d;
+  return path.dirname(home);
 }
 
 const WS = findWorkspace();

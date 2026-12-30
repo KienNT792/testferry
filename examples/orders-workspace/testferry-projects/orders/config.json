@@ -1,7 +1,4 @@
 {
-  "service": "orders-service",
-  "db": "orders-db",
-  "testRepo": "orders-component-test",
   "tests": "src/test/java",
   "initSchema": "docker/init.sql",
   "firstId": 100001,

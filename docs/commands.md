@@ -19,13 +19,18 @@ for `node testferry/bin/testferry.js`.
 
 ## Workspace
 
-| Command                                                              | Effect                                                    |
-| -------------------------------------------------------------------- | --------------------------------------------------------- |
-| `init [--global]`                                                    | writes the Kiro skill, with `--global` for all workspaces |
-| `init --guard[=strict] [--mcp <server>]`                             | also installs the hook that blocks writing database calls |
-| `scan`                                                               | finds services, databases and test repositories           |
-| `add <name> [--service <folder>] [--db <folder>] [--tests <folder>]` | registers a project                                       |
-| `doctor`                                                             | checks paths, templates, commands and MCP settings        |
+| Command                                                                   | Effect                                                                                     |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `init [--global]`                                                         | writes the Kiro skill, with `--global` for all workspaces                                  |
+| `init --guard[=strict] [--mcp <server>]`                                  | also installs the hook that blocks writing database calls                                  |
+| `scan`                                                                    | lists the repositories of the workspace                                                    |
+| `pair`                                                                    | shows saved pairs, suggestions and repositories without a partner                          |
+| `pair add [name] [--service <folder>] [--tests <folder>] [--db <folder>]` | saves a pair. Asks for everything that is missing                                          |
+| `pair add --all`                                                          | saves all suggestions                                                                      |
+| `pair set <name> [--service <folder>] [--tests <folder>] [--db <folder>]` | changes a pair. It has to be confirmed again                                               |
+| `pair confirm [name] [--yes] [--like <project>]`                          | shows the evidence and asks for confirmation. `--like` copies the setup of another project |
+| `pair remove <name>`                                                      | forgets a pair                                                                             |
+| `doctor`                                                                  | checks paths, templates, commands and MCP settings                                         |
 
 ## Work
 

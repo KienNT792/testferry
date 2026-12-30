@@ -5,26 +5,25 @@ workspace folder. On Windows they work in `cmd` and PowerShell.
 
 ## 1. Put the folders together
 
-The service, the database repository and the component test repository lie next to the `testferry` folder.
+The `testferry` folder lies in the same workspace as your repositories. Their folder structure does not matter:
+services and tests can lie side by side or in separate folders.
+
 Without Git access, download the ZIP file from GitHub, unpack it and rename the folder to `testferry`.
 
 testferry looks for the workspace in this order: the variable `TESTFERRY_WORKSPACE`, the nearest parent folder with
-`testferry-projects`, then the folder above the tool.
+`testferry-projects`, the nearest folder above the tool with `.kiro`, then the folder above the tool.
 
-## 2. Register a project
+## 2. Pair the repositories
 
 ```sh
 node testferry/bin/testferry.js init
-node testferry/bin/testferry.js scan
-node testferry/bin/testferry.js add orders
+node testferry/bin/testferry.js pair
+node testferry/bin/testferry.js pair add
 ```
 
-`init` writes a skill for the Kiro agent to `.kiro/skills/testferry`. `scan` prints the `add` command for each
-project that it finds. When it cannot tell which folders belong together, name them:
-
-```sh
-node testferry/bin/testferry.js add orders --service orders-service --db orders-db --tests orders-component-test
-```
+`init` writes a skill for the Kiro agent to `.kiro/skills/testferry`. `pair` suggests which service and which component
+test repository belong together. `pair add` asks for the folders, shows the evidence and asks for your confirmation.
+See [Pairs](pairs.md) for changes and for many repositories at once.
 
 ## 3. Set up the templates
 
@@ -69,6 +68,7 @@ This compares the service with the last known state and lists new, changed and r
 | Path in `testferry-projects/<name>`                               | Commit                                               |
 | ----------------------------------------------------------------- | ---------------------------------------------------- |
 | `config.json`, `approvals.json`, `templates/`, `cases/`, `locks/` | yes, in a private repository of your team            |
+| `pairs.json` (in `testferry-projects`)                            | yes, together with the projects                      |
 | `known.json`, `report.md`                                         | yes, if you want to share the state                  |
 | `work/`                                                           | no: packets, logs and queries. It is in `.gitignore` |
 
