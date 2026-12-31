@@ -95,12 +95,11 @@ if (!/init schema loaded, 0 errors, 0 invalid objects/.test(loaded)) {
 const second = pull('fresh');
 second.ferry('schema', 'pull', 'FEE_WORK', '--write');
 assert.deepEqual(list(second.dir), list(first.dir));
-for (const f of list(first.dir))
-  assert.equal(
-    fs.readFileSync(path.join(second.dir, f), 'utf8'),
-    fs.readFileSync(path.join(first.dir, f), 'utf8'),
-    f,
-  );
+// Oracle rewrites some expressions with quotes around plain names. That is the same name.
+const text = (dir, f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/"([A-Z][A-Z\d_$#]*)"/g, '$1');
+const different = list(first.dir).filter((f) => text(first.dir, f) !== text(second.dir, f));
+for (const f of different) console.log(`DIFFERENT ${f}\n${text(first.dir, f)}\n---\n${text(second.dir, f)}`);
+assert.deepEqual(different, []);
 const fee = sql(
   ['fresh/fresh@//localhost/FREEPDB1'],
   "SET HEADING OFF FEEDBACK OFF\nINSERT INTO FEE_RULE VALUES ('GOLD', 1);\nSELECT 'FEE ' || PKG_FEE.CALC_FEE('GOLD', 15) FROM DUAL;\nEXIT\n",
