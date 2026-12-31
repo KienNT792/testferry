@@ -7,7 +7,7 @@ const { str } = require('./template');
 const { json, placeholders, mask } = require('./project');
 const { design, uncovered } = require('./design');
 const { oldTests, at, same } = require('./old-tests');
-const { outputs, tableState, routineState, routineTables, required } = require('./seed');
+const { keyOf, outputs, tableState, routineState, routineTables, required } = require('./seed');
 
 function checkSeed(pr, s, E, W) {
   // Seed rows against the init schema.
@@ -51,14 +51,26 @@ function checkSeed(pr, s, E, W) {
     for (const c of required(tab))
       if (row[c.name] === undefined && !(tab.pk.includes(c.name) && c.auto))
         E(`${w}: ${tn}.${c.name} is required`);
-    if (r.keep && (!tab.pk.length || tab.pk.some((k) => row[k] === undefined)))
-      E(`${w}: "keep" needs the complete primary key of ${tn} in the row`);
-    else if (!tab.pk.length || tab.pk.some((k) => row[k] === undefined))
-      W(`${w}: ${tn} has no complete primary key in the row, so testferry writes no DELETE for it`);
-    else {
-      const k = `${tn}|${tab.pk.map((x) => row[x]).join('|')}`;
+    const key = keyOf(r, tab);
+    const lost = key.filter((k) => !tab.columns.some((c) => c.name === k));
+    if (lost.length) E(`${w}: "key" names columns that ${tn} does not have: ${lost.join(', ')}`);
+    else if (!key.length || key.some((k) => row[k] === undefined)) {
+      const why = key.length
+        ? `the row of ${tn} has no value for ${key.filter((k) => row[k] === undefined).join(', ')}`
+        : `${tn} has no primary key`;
+      const fix = `Add for example "key": ["${(tab.columns.find((c) => row[c.name] !== undefined) || { name: 'ID' }).name}"] to the seed row`;
+      if (r.keep)
+        E(`${w}: ${why}, so "keep" cannot find an existing row. ${key.length ? 'Add the value' : fix}`);
+      else
+        W(
+          `${w}: ${why}, so testferry writes no DELETE and every run adds the row again. ${key.length ? 'Add the value' : fix}`,
+        );
+    } else {
+      const k = `${tn}|${key.map((x) => row[x]).join('|')}`;
       if (keys.has(k))
-        E(`${w}: same primary key in ${tn} as ${keys.get(k)}: ${tab.pk.map((x) => row[x]).join(', ')}`);
+        E(
+          `${w}: same ${r.key ? '' : 'primary '}key in ${tn} as ${keys.get(k)}: ${key.map((x) => row[x]).join(', ')}`,
+        );
       keys.set(k, w);
     }
     if (!have.has(tn)) have.set(tn, []);

@@ -35,6 +35,8 @@ function tableOrder(schema, names) {
   return out;
 }
 // Turns seed rows into INSERT and DELETE statements: parents first, deletes in reverse.
+// The columns that identify a row: the primary key, or "key" of the seed row for a table without one.
+const keyOf = (r, t) => (r.key ? [].concat(r.key).map(objName) : t.pk);
 function dml(schema, rows) {
   const order = tableOrder(schema, uniq(rows.map((r) => objName(r.table))));
   const ins = [];
@@ -47,7 +49,7 @@ function dml(schema, rows) {
       const row = Object.fromEntries(e.map(([k, v]) => [objName(k), v]));
       const names = e.map(([k]) => objName(k)).join(', ');
       const values = e.map(([k, v]) => sqlValue(v, col(k))).join(', ');
-      const keys = t.pk.length && t.pk.every((k) => row[k] !== undefined) ? t.pk : [];
+      const keys = keyOf(r, t).every((k) => row[k] !== undefined) ? keyOf(r, t) : [];
       const where = keys.map((k) => `${k} = ${sqlValue(row[k], col(k))}`).join(' AND ');
       // Shared settings may exist already, and other tests need them: add them once and never delete them.
       if (r.keep && keys.length) {
@@ -176,6 +178,7 @@ function stage(pr, n) {
 }
 
 module.exports = {
+  keyOf,
   sqlValue,
   tableOrder,
   dml,

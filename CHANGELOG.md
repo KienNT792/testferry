@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-31
+
+### Added
+
+- `"key": ["ID"]` in a seed row names the identifying columns of a table without a primary key, for `DELETE` and `keep`.
+
+### Changed
+
+- The check says that rows of a table without a primary key are added again in every run, and how to fix it.
+
 ## [0.7.3] - 2026-12-31
 
 ### Added
@@ -106,7 +116,8 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.7.3...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.7.4...HEAD
+[0.7.4]: https://github.com/KienNT792/testferry/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/KienNT792/testferry/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/KienNT792/testferry/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/KienNT792/testferry/compare/v0.7.0...v0.7.1

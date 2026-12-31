@@ -47,7 +47,8 @@ type.
 - `"sql:SYSDATE"` inserts an SQL expression.
 - `"keep": true` next to `row` is for shared settings, for example a table with configuration. testferry inserts the row only
   when it is missing (`INSERT ... SELECT ... WHERE NOT EXISTS`) and never deletes it, so other tests keep working.
-- A table without a primary key gets no `DELETE`. Add one to `cleanup`.
+- For a table without a primary key, add `"key": ["ID"]` next to `row`. testferry uses these columns to delete the row, or to
+  find it for `keep`. Without `key`, there is no `DELETE`, and every run adds the row again.
 
 ## Existing files
 

@@ -57,6 +57,17 @@ test('[REQ-07] adds shared settings only when they are missing and never deletes
   assert.deepEqual(cleanup, ['DELETE FROM CHILD WHERE ID = 2']);
 });
 
+test('[REQ-07] uses "key" for tables without a primary key', () => {
+  const rows = (keep) => [{ table: 'LOG', row: { TEXT: "a'b" }, key: ['text'], keep }];
+  assert.deepEqual(dml(schema, rows(false)).cleanup, ["DELETE FROM LOG WHERE TEXT = 'a''b'"]);
+  assert.deepEqual(dml(schema, rows(true)), {
+    insert: [
+      "INSERT INTO LOG (TEXT) SELECT 'a''b' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM LOG WHERE TEXT = 'a''b')",
+    ],
+    cleanup: [],
+  });
+});
+
 test('[REQ-07] fills the last pair of statements with an empty one', () => {
   assert.deepEqual(pairs(['a', 'b', 'c']), [
     ['a', 'b'],

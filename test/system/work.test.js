@@ -163,8 +163,12 @@ test('[REQ-06] [REQ-09] finds every kind of mistake in a case file', (t) => {
     ['QUANTITY needs a number', (s) => s.cases[0].seed.push(change(order, { QUANTITY: 'many' }))],
     ['QUANTITY must not be null', (s) => s.cases[0].seed.push(change(order, { QUANTITY: null }))],
     [
-      '"keep" needs the complete primary key of ACCOUNT',
+      'so "keep" cannot find an existing row. Add the value',
       (s) => s.cases[0].seed.push({ table: 'ACCOUNT', row: { TIER: 'X' }, keep: true }),
+    ],
+    [
+      '"key" names columns that ACCOUNT does not have: NAME',
+      (s) => s.cases[0].seed.push({ table: 'ACCOUNT', row: { ID: 9, TIER: 'X' }, key: ['NAME'] }),
     ],
     ['same primary key', (s) => s.cases[0].seed.push(order, order)],
     ['table NOTHING is not in the init schema', (s) => s.cases[0].seed.push({ table: 'NOTHING', row: {} })],
@@ -212,6 +216,37 @@ test('[REQ-09] warns about risks that are not errors', (t) => {
     'test conditions are not covered',
   ])
     assert.ok(out.includes(message), `${message}\n${out}`);
+});
+
+test('[REQ-07] [REQ-09] explains rows of a table without a primary key', (t) => {
+  const w = built(t);
+  fs.appendFileSync(
+    w.tests('docker/init.sql'),
+    'CREATE TABLE APP_CONFIG (ID NUMBER(5) NOT NULL, VAL VARCHAR2(10));\n',
+  );
+  const add = (extra) =>
+    w.edit('cases/OrderCreate.json', (s) => {
+      s.shared.seed = [
+        ...s.shared.seed.filter((r) => r.table !== 'APP_CONFIG'),
+        { table: 'APP_CONFIG', row: { ID: 6, VAL: 'x' }, ...extra },
+      ];
+    });
+  add({});
+  assert.match(
+    w.run('build', 'OrderCreate').out,
+    /WARN shared: APP_CONFIG has no primary key.*every run adds the row again\. Add for example "key": \["ID"\]/,
+  );
+  add({ keep: true });
+  assert.match(
+    w.run('build', 'OrderCreate').out,
+    /ERROR shared: APP_CONFIG has no primary key, so "keep" cannot find/,
+  );
+  add({ keep: true, key: ['ID'] });
+  const r = w.run('build', 'OrderCreate');
+  assert.doesNotMatch(r.out, /APP_CONFIG/);
+  const csv = readText(w.tests(GENERATED[0]));
+  assert.match(csv, /SELECT 6, 'x' FROM DUAL WHERE NOT EXISTS \(SELECT 1 FROM APP_CONFIG WHERE ID = 6\)/);
+  assert.doesNotMatch(csv, /DELETE FROM APP_CONFIG/);
 });
 
 test('[REQ-12] needs a person for fakes, lost assertions and observed values', (t) => {
