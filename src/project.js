@@ -99,6 +99,12 @@ class Project {
   get tests() {
     return (this._tests ??= new Java(this.need('tests')));
   }
+  // Follows old tests through helper classes and libraries.
+  get reach() {
+    const { Library } = require('./library');
+    const { Reach } = require('./reach');
+    return (this._reach ??= new Reach(this.tests, new Library(this)));
+  }
   get init() {
     return (this._init ??= loadSchema(this.need('initSchema')));
   }

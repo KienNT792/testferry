@@ -70,6 +70,7 @@ an unknown requirement.
 | REQ-26 | Plans and writes a missing Kubernetes setup without copying values or replacing foreign files         | high   |
 | REQ-27 | Puts a download into the repository of a company, loses no change there, and reloads the skill        | high   |
 | REQ-28 | Takes needed tables and routines with their dependencies from a shared database, reads structure only | high   |
+| REQ-29 | Finds the endpoint and all checks of old tests that use helper classes and libraries                  | high   |
 
 The CI job `oracle` copies an invented schema through an MCP server, loads the files into an empty schema, copies that one
 too, and compares both results.

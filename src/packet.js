@@ -1,5 +1,5 @@
 'use strict';
-const { PLACEHOLDER, uniq } = require('./util');
+const { PLACEHOLDER, uniq, write } = require('./util');
 const { strings } = require('./java');
 const { trace } = require('./trace');
 const { mask } = require('./project');
@@ -78,14 +78,14 @@ function describeTable(t) {
 function describeOldTests(pr, old) {
   if (!old.length)
     return [
-      'No old test calls this path. Name them with --old, or take the cases from the specification.',
+      `No old test calls this path. work/old-tests.md lists the tests without an endpoint. Name them with --old, or take the cases from the specification.`,
       '',
     ];
   const out = [];
   const helpers = new Set();
   let n = 0;
   for (const o of old) {
-    out.push(`### ${o.key} (${pr.rel(o.file)}:${o.line})`, '', 'Assertions:');
+    out.push(`### ${o.key} (${pr.rel(o.file)}:${o.line})`, '', `Found by: ${o.how}`, '', 'Assertions:');
     for (const a of o.asserts)
       out.push(`- A${++n} [${a.kind === 'other' ? 'NOTE NEEDED' : 'auto'}] ${a.text}`);
     if (!o.asserts.length) out.push('- none found');
@@ -94,11 +94,56 @@ function describeOldTests(pr, old) {
   }
   if (helpers.size)
     out.push('### Helper methods', '', '```java', ...[...helpers].map((h) => mask(h.raw)), '```', '');
+  out.push(...describeLibraries(pr, old));
   const data = /\.(json|csv|xml|sql|txt|ya?ml)$/i;
   const files = uniq(
     old.flatMap((o) => o.methods.flatMap((m) => strings(m.body)).filter((s) => data.test(s))),
   );
   if (files.length) out.push(`Files named in the old tests: ${files.join(', ')}`, '');
+  return out;
+}
+
+// Code of the libraries behind the old tests. A matcher there may compare more than its name says.
+const SHOWN = 160;
+function describeLibraries(pr, old) {
+  const direct = uniq(old.flatMap((o) => o.library.direct));
+  const more = uniq(old.flatMap((o) => o.library.more)).filter((n) => !direct.includes(n));
+  const lost = uniq(old.flatMap((o) => o.library.lost));
+  const out = [];
+  if (direct.length || more.length) {
+    out.push('### Code in libraries', '');
+    out.push(
+      'The old tests use these classes. A question, task or matcher may check several values: count each one as a part of its assertion.',
+      '',
+    );
+    const files = [];
+    for (const name of [...direct, ...more]) {
+      const s = pr.reach.library.show(name);
+      if (!s || files.some((f) => f.name === s.name)) continue;
+      const file = pr.k(`work/library/${s.name.split('.').pop()}.${s.java ? 'java' : 'txt'}`);
+      const text = mask(s.text);
+      write(file, text);
+      files.push({ name: s.name, file });
+      const lines = text.trimEnd().split('\n');
+      if (!direct.includes(name)) continue;
+      out.push(
+        `#### ${s.name}${s.java ? '' : ' (compiled: texts, fields and calls in the order of the code)'}`,
+        '',
+        s.java ? '```java' : '```text',
+        ...lines.slice(0, SHOWN),
+        ...(lines.length > SHOWN ? [`... ${lines.length - SHOWN} more lines in ${pr.rel(file)}`] : []),
+        '```',
+        '',
+      );
+    }
+    const others = files.filter((f) => !direct.includes(f.name));
+    if (others.length) out.push(`Behind them: ${others.map((f) => pr.rel(f.file)).join(', ')}`, '');
+  }
+  if (lost.length)
+    out.push(
+      `WARNING These classes come from a library that testferry cannot find: ${lost.join(', ')}. What they check is unknown. Add the path of the jar to "libraries" in ${pr.conf}.`,
+      '',
+    );
   return out;
 }
 

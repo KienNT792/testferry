@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
+### Added
+
+- Old tests are followed through helper classes in the test repository and in libraries of the local Maven or Gradle
+  repository. So a test finds its endpoint when the address lies in a jar.
+- The packet shows the code of the library classes that an old test uses, from the sources or from the compiled class.
+- `plan` writes `work/old-tests.md` with the endpoint of each old test, and warns about tests that belong to none.
+- `libraries` and `oldTests` in `config.json` name jars and tests by hand.
+
+### Fixed
+
+- Checks in the Screenplay style (`should(seeThat(...))`, `seeThatResponse`, `Ensure`) and checks inside of helper classes
+  were not listed as assertions of an old test and could get lost.
+
 ## [0.9.2] - 2026-12-31
 
 ### Fixed
@@ -164,7 +179,8 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/KienNT792/testferry/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/KienNT792/testferry/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/KienNT792/testferry/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/KienNT792/testferry/compare/v0.8.0...v0.9.0

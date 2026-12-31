@@ -5,7 +5,7 @@ const { trace } = require('./trace');
 const { parseTemplate } = require('./template');
 const { WS, CMD } = require('./paths');
 const { json, placeholders, mask } = require('./project');
-const { isTest, oldTests } = require('./old-tests');
+const { isTest, findTests, overview, wrongNames } = require('./old-tests');
 const { unfinished, listeners } = require('./shape');
 const { mcpServers } = require('./dbquery');
 const { guarded } = require('./guard');
@@ -94,7 +94,7 @@ function planRows(pr) {
         ...t.routines.filter((x) => !routineState(pr, x).startsWith('IN INIT')),
       ];
       const open = unfinished(t.methods);
-      const old = oldTests(pr, e);
+      const old = findTests(pr, e);
       const n = byEndpoint.get(`${e.verb} ${e.path}`);
       const st = n ? stage(pr, n) : open.length ? 'not ready' : 'new';
       return {
@@ -109,6 +109,39 @@ function planRows(pr) {
       };
     })
     .sort((a, b) => (a.tests ? 0 : 1) - (b.tests ? 0 : 1) || a.size - b.size);
+}
+
+// Old tests that belong to no endpoint would be forgotten in a migration, so they are named.
+function oldTestReport(pr) {
+  const all = overview(pr);
+  if (!all.length) return;
+  const f = pr.k('work/old-tests.md');
+  const none = all.filter((o) => !o.found.length);
+  write(
+    f,
+    `# Old tests and their endpoints\n\nA guess compares only names. Check it, then add it to ${pr.conf}: "oldTests": { "GET /path": ["TestClass"] }\n\n${table(
+      ['Test', 'Endpoint', 'Found by'],
+      [...none, ...all.filter((o) => o.found.length)].map((o) => [
+        o.key,
+        o.found.map((x) => x.key).join(', ') || (o.guess ? `${o.guess} ?` : 'unknown'),
+        o.found.length
+          ? uniq(o.found.map((x) => x.how)).join(', ')
+          : `${o.guess ? 'guess by name' : 'nothing'}${o.lost.length ? `, missing: ${o.lost.join(', ')}` : ''}`,
+      ]),
+    )}\n`,
+  );
+  for (const k of wrongNames(pr))
+    console.log(`WARN  "oldTests" in ${pr.conf} names ${k}, which is no endpoint of the service`);
+  const lost = uniq(all.flatMap((o) => o.lost));
+  console.log(`Old tests: ${all.length - none.length} of ${all.length} belong to an endpoint. ${pr.rel(f)}`);
+  if (none.length)
+    console.log(
+      `WARN  ${none.length} old tests without an endpoint, ${none.filter((o) => o.guess).length} with a guess by name`,
+    );
+  if (lost.length)
+    console.log(
+      `WARN  ${lost.length} classes come from a library that testferry cannot find: ${lost.slice(0, 5).join(', ')}${lost.length > 5 ? ', ...' : ''}. Add the jar to "libraries" in ${pr.conf}`,
+    );
 }
 
 const setupCommands = {
@@ -212,6 +245,7 @@ const setupCommands = {
     );
     if (pr.api.open.length)
       console.log(`WARN  ${pr.api.open.length} places may hide more endpoints. Run: ${pr.cmd('explore')}`);
+    oldTestReport(pr);
     const miss = {};
     rows.forEach((r) =>
       r.missing.forEach((m) => {

@@ -6,7 +6,7 @@ const { trace } = require('./trace');
 const { str } = require('./template');
 const { json, placeholders, mask } = require('./project');
 const { design, uncovered } = require('./design');
-const { oldTests, at, same } = require('./old-tests');
+const { findTests, oldTests, at, same } = require('./old-tests');
 const { keyOf, outputs, tableState, routineState, routineTables, required } = require('./seed');
 
 function checkSeed(pr, s, E, W) {
@@ -123,7 +123,7 @@ function checkAssertions(pr, n, s, e, ok, E, W) {
   for (const k of s.oldTests || []) if (!old.some((o) => o.key === k)) E(`old test ${k} was not found`);
   let i = 0;
   if ((s.oldTests || []).length)
-    for (const o of oldTests(pr, e))
+    for (const o of findTests(pr, e))
       if (!s.oldTests.includes(o.key)) W(`${o.key} also calls this endpoint but is not in "oldTests"`);
   for (const o of old) {
     const cs = s.cases.filter((c) => [].concat(c.oldTest || []).includes(o.key));

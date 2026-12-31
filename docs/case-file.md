@@ -66,3 +66,31 @@ Some decisions belong to a person. testferry stops until they are in `approvals.
 | `observed`  | `["OrderCreate.100005"]`      | the expected values of this case came from the running service                         |
 | `dbTables`  | `["ACCOUNT"]`                 | the agent may read this table through `dbquery`                                        |
 | `ignored`   | `{"GET /ping": "monitoring"}` | this endpoint needs no test, or this place hides none. See [The whole API](explore.md) |
+
+## Old tests that use helpers
+
+An old test often does not name the address itself. It creates a question or a task, and a helper class sends the request:
+
+```java
+actor.should(seeThat(new GetOrderQst(5), new OrderMatcher("NEW")));
+```
+
+testferry follows such a test through the helper classes, in the test repository and in libraries. It reads the libraries
+from the local repository of Maven (also the one named in `~/.m2/settings.xml`) or Gradle. It takes the version of the
+build file, then the newest one. The compiled class is enough. If there is a jar with sources, the packet shows the source.
+
+- `plan` writes `work/old-tests.md`: each old test, its endpoint and how it was found.
+- The packet shows the code of the classes that the test uses, because a matcher compares more than its name says.
+- Helpers that make checks of their own are listed as assertions, so they cannot get lost.
+
+In `config.json`:
+
+```json
+{
+  "libraries": ["../libs/automation-3.0.jar"],
+  "oldTests": { "GET /api/v1/orders/{id}": ["GetOrderTest", "OrderTest#readsAnOrder"] }
+}
+```
+
+`libraries` names jars or folders that are not in the local repository. `oldTests` names the tests of an endpoint when
+testferry cannot find the address, for example because it is put together at run time.

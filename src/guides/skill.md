@@ -41,6 +41,7 @@ Run it in `{WS}`: `{CMD} <command>`
 
 ## Rules
 
+- `plan` says WARN about old tests without an endpoint: follow `guide case`, part "Old tests with helpers from a library".
 - Change only files under `cases/` and, during setup, `templates/` and `config.json`. Never change `approvals.json`, `pairs.json`, generated files, the init schema or the repositories. `stack write` is the only way to add the Kubernetes setup, `schema add` and `schema pull` the only ways to add database objects.
 - Never run `pair confirm` yourself. Show the user the folders and the evidence, and let the user run it.
 - Expected code and body come from the old test or the specification. A value taken from the running service is "observed" and only the user can approve it.

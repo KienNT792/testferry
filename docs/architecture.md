@@ -22,6 +22,7 @@ lies in JSON files that people can read and review.
 | `sql.js`, `java.js`                                            | read SQL and Java text                                                                                       |
 | `api.js`, `explore.js`                                         | the whole API, open places, comparison with OpenAPI                                                          |
 | `trace.js`, `shape.js`                                         | calls of an endpoint, JSON shapes, exceptions, unfinished code                                               |
+| `library.js`, `classfile.js`, `reach.js`                       | find helper classes in libraries, read compiled classes, follow a test to its request                        |
 | `old-tests.js`                                                 | find old tests and their assertions                                                                          |
 | `design.js`                                                    | test conditions                                                                                              |
 | `project.js`                                                   | configuration, case files, approvals, state                                                                  |

@@ -17,3 +17,11 @@ Replace every "?" with a value. Take the values from the packet. Delete keys tha
 If a value is still unclear, open only the line ranges under "Code path". If it stays unclear, ask the user. Do not guess a business value.
 
 Fix each ERROR of `build` in the case file. Fix each WARN too, or tell the user why it is fine.
+
+Old tests with helpers from a library (Serenity Screenplay, step classes):
+
+- The packet shows the code of these classes under "Code in libraries". "compiled" is a list of the texts, fields and calls of the class in the order of the code, not Java. A comparison is a value next to a call such as equals or statusCode.
+- `seeThat(new XQst(), new YMatcher(...))` is one assertion, but YMatcher may compare many values. Put every value that it compares into "expected", and list all of them in the note of this assertion.
+- "checks something inside" is a helper that makes assertions of its own. Treat it in the same way.
+- WARNING "library that testferry cannot find": you do not know what is checked. Stop and ask the user for the jar. Never write a note such as "checked by the matcher".
+- "Old tests" is 0 in the plan, but there are tests: read `work/old-tests.md`. Show the user the guesses by name. After the user agreed, write them into "oldTests" of config.json: { "GET /orders": ["GetOrderTest"] }.

@@ -3,7 +3,7 @@ const path = require('path');
 const { read, isFile, fail, write } = require('./util');
 const { WS } = require('./paths');
 const { json } = require('./project');
-const { oldTests } = require('./old-tests');
+const { findTests } = require('./old-tests');
 const { operations, outside } = require('./api');
 const { calledPaths } = require('./pairs');
 const { shortPath } = require('./repos');
@@ -17,7 +17,7 @@ function rows(pr) {
   return pr.api.all
     .map((e) => {
       const name = cases.get(e.key) || '';
-      const old = e.ignored ? [] : oldTests(pr, e);
+      const old = e.ignored ? [] : findTests(pr, e);
       const body = parameters(e.signature).find((p) => p.annotations.some((a) => /@RequestBody\b/.test(a)));
       const notes = [
         e.ignored && `left out: ${e.ignored}`,
