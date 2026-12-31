@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-31
+
+### Changed
+
+- The ZIP file of GitHub no longer holds the folder `test/`. It is smaller and has no archives inside, which some company
+  networks hold back. The tests stay in the repository.
+
 ## [0.12.0] - 2026-12-31
 
 ### Added
@@ -197,7 +204,8 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/KienNT792/testferry/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/KienNT792/testferry/compare/v0.10.0...v0.12.0
 [0.10.0]: https://github.com/KienNT792/testferry/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/KienNT792/testferry/compare/v0.9.1...v0.9.2

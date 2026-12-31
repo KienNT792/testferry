@@ -1,6 +1,6 @@
 {
   "name": "testferry",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Convert and write component tests for Java services, driven by AI agents. Scripts do the repeated work.",
   "keywords": [
     "component-test",

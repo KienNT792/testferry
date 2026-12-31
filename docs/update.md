@@ -60,6 +60,11 @@ push    ok
 | `--no-push`          | commit only                                          |
 | `--force`            | go back to an older version, or replace edited files |
 
+## When the download stops
+
+The ZIP file holds only text: source code, scripts and documents. The folder `test/` is left out. If the download still
+stops at the same place each time, a proxy probably holds it back. Ask your IT department to allow `codeload.github.com`.
+
 ## For colleagues
 
 They clone the company repository and run `git pull`. When the Kiro skill in their workspace is from another version,
