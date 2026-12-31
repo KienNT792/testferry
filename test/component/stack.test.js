@@ -96,7 +96,12 @@ test('[REQ-26] joins stub files of all forms into one imposter for each port', (
     'more/d.json': '[{"responses":[{"id":5}]}]',
     'readme.txt': 'no JSON',
   });
-  assert.deepEqual(run(dir), [
+  const imposters = run(dir);
+  // The last stub of an HTTP port answers all requests that no other stub fits.
+  const last = imposters[0].stubs.pop();
+  assert.equal(last.predicates, undefined);
+  assert.equal(last.responses[0].is.statusCode, 404);
+  assert.deepEqual(imposters, [
     {
       protocol: 'http',
       port: 4545,
@@ -106,5 +111,5 @@ test('[REQ-26] joins stub files of all forms into one imposter for each port', (
     { protocol: 'tcp', port: 4546, stubs: [{ id: 2 }] },
   ]);
   for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f), { recursive: true });
-  assert.deepEqual(run(dir), [{ protocol: 'http', port: 4545, stubs: [] }]);
+  assert.deepEqual(run(dir), [{ protocol: 'http', port: 4545, stubs: [last] }]);
 });

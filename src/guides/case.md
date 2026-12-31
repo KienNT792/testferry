@@ -12,7 +12,8 @@ Replace every "?" with a value. Take the values from the packet. Delete keys tha
 - {"$file": "path/from/the/test/repository.json"}: use an existing file as request or expected body. Prefer this to copying a large body.
 - notes.messages: how the test covers Kafka or RabbitMQ messages, if the endpoint sends any.
 - notes: for each assertion marked NOTE NEEDED, say where it is covered, for example "A3": "expected.body.items". If it cannot be carried over, write "LOST: reason". Only the user can approve it.
-- stubs: the answers of other services. The old tests called the real ones, so their answers are not in the old test: derive them from the old expected body and the code path. Remove a stub from a case in which the call does not happen.
+- stubs: the answers of other services. The old tests called the real ones, so their answers are not in the old test: derive them from the old expected body and the code path. Remove a stub from a case in which the call does not happen. Write the query into "path". Add "requestBody" with the fields that decide the answer when two stubs differ only in the body.
+- expected.body with the kit: write only the fields that matter. "#notNull" fits a generated id or a time, "#any" fits everything. Use them only where the value really changes from run to run.
 
 If a value is still unclear, open only the line ranges under "Code path". If it stays unclear, ask the user. Do not guess a business value.
 

@@ -53,7 +53,7 @@ workspace/
 | 2. Map cặp repo        | `pair`, `pair add`     | bạn xác nhận service nào đi với repo test nào      |
 | 3. Liệt kê API         | `explore`              | toàn bộ endpoint kèm test, và những chỗ chưa rõ    |
 | 4. Mô tả repo test     | `config.json`          | đường dẫn và lệnh chạy test                        |
-| 5. Viết template       | `templates/`, `doctor` | file sinh ra đúng cách viết của team               |
+| 5. Tạo template        | `kit`, `doctor`        | base class, template, thư viện cho test mới        |
 | 6. Chứng minh template | `gen <case> --compare` | kết quả trùng với một test team đã viết, bạn duyệt |
 
 Mọi lệnh bắt đầu bằng `node testferry\bin\testferry.js`. [Hướng dẫn setup](docs/setup-guide.vi.md) giải thích từng bước kèm
@@ -70,6 +70,7 @@ ví dụ và danh sách lỗi thường gặp. Bước 4 đến 6 chỉ tốn c�
 | Xem coverage, truy vết và rủi ro còn lại    | `report`                                     |
 | Đọc kết quả của một build trên Jenkins      | `results <thư mục> --build <số>`             |
 | Kiểm tra Helm chart trước khi chạy trên EKS | `cluster`                                    |
+| Tạo base class, template cho repo cũ        | `kit`, sau đó `kit --write`                  |
 | Bổ sung Helm chart, Jenkinsfile còn thiếu   | `stack --like <nhánh mẫu>`                   |
 | Lấy DDL, procedure từ SIT cho DB test       | `schema pull`, sau đó `schema pull --write`  |
 | Cập nhật tool từ file zip                   | chạy `update.cmd`                            |
@@ -107,5 +108,5 @@ Chi tiết: [Tests in Kubernetes](docs/cluster.md), [Setup for Kubernetes](docs/
 - [Hướng dẫn setup project](docs/setup-guide.vi.md)
 - Tiếng Anh: [Pairs](docs/pairs.md), [The whole API](docs/explore.md), [Commands](docs/commands.md),
   [Case file](docs/case-file.md), [Tests in Kubernetes](docs/cluster.md),
-  [Setup for Kubernetes](docs/stack.md), [Update](docs/update.md), [Templates](docs/templates.md), [Test design](docs/test-design.md),
+  [Kit](docs/kit.md), [Setup for Kubernetes](docs/stack.md), [Update](docs/update.md), [Templates](docs/templates.md), [Test design](docs/test-design.md),
   [Database access](docs/database.md), [Architecture](docs/architecture.md), [Testing](docs/testing.md)

@@ -1,5 +1,7 @@
 # Templates
 
+`kit --write` writes a finished set, see [Kit](kit.md). Write your own when the team has a style for the new tests already.
+
 testferry fills your templates and writes the result into the component test repository. `outputs` in `config.json`
 says which template makes which file:
 
@@ -25,7 +27,8 @@ says which template makes which file:
 | `{{#list}} ... {{/list}}`    | once per item. For a single value: when it is not empty |
 | `{{^x}} ... {{/x}}`          | when the value is empty                                 |
 | `{{.}}`                      | the current item                                        |
-| `{{@index}}`, `{{@last}}`    | number of the item from 1, and true for the last one    |
+| `{{@index}}`                 | number of the item from 1                               |
+| `{{@first}}`, `{{@last}}`    | true for the first and for the last item                |
 
 A tag for a loop or a condition that stands alone on a line leaves no empty line. A value that does not exist is an
 error, so a typing mistake never ends up in a test.
@@ -44,7 +47,8 @@ error, so a typing mistake never ends up in a test.
 Inside `cases`: all fields of the case, and `caseId`, `caseName`, `headerList` (items with `header` and `value`), `dml`,
 `dmlPairs`, `cleanup` and `cleanupPairs` of this case.
 
-Inside a file per stub: `stub.method`, `stub.path`, `stub.status`, `stub.body` and `stubIndex`.
+Inside a file per stub: `stub.method`, `stub.path`, `stub.urlPath` (the path without the query), `stub.query` (the parameters as
+an object), `stub.queryList` (items with `name` and `value`), `stub.requestBody`, `stub.status`, `stub.body` and `stubIndex`.
 
 In a pair, `{{csv 0}}` and `{{csv 1}}` are the two statements. The second one is empty when the number is odd.
 

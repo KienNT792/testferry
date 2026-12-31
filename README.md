@@ -73,7 +73,7 @@ workspace/
 | 2. Pair the repositories | `pair`, `pair add`     | you confirm which service and which tests belong together     |
 | 3. List the API          | `explore`              | all endpoints with their tests, and what is still unclear     |
 | 4. Describe your tests   | `config.json`          | paths and commands of your test repository                    |
-| 5. Write the templates   | `templates/`, `doctor` | the output has the form that your team uses                   |
+| 5. Get the templates     | `kit`, `doctor`        | base class, templates and libraries for the new tests         |
 | 6. Prove the templates   | `gen <case> --compare` | the output equals a test that your team wrote. You approve it |
 
 Every command starts with `node testferry/bin/testferry.js`. The [setup guide](docs/setup-guide.md) explains each step with
@@ -117,8 +117,8 @@ flowchart LR
   pair only after a person confirmed it. See [Pairs](docs/pairs.md).
 - **Gaps in the API list are visible.** `explore` lists the whole API, compares it with OpenAPI, and names every place
   in the code that it cannot read.
-- **Templates are yours.** testferry does not force a test framework on you. The three templates produce the
-  files that your team already writes by hand. See [Templates](docs/templates.md).
+- **Templates are yours.** For a repository with only old tests, [`kit`](docs/kit.md) writes a complete set. If your team
+  has a style of its own, three templates produce the files that it already writes by hand. See [Templates](docs/templates.md).
 - **No assertion gets lost.** Every assertion of an old test must appear in the new case, or a person approves
   that it is dropped.
 - **No invented expectations.** Each expected value names its source: the old test, the specification, or the
@@ -133,21 +133,22 @@ flowchart LR
 
 ## Documentation
 
-| Document                                                                  | Content                                                    |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [Setup guide](docs/setup-guide.md) ([Tiếng Việt](docs/setup-guide.vi.md)) | from an empty workspace to the first finished test         |
-| [Pairs](docs/pairs.md)                                                    | which service and which test repository belong together    |
-| [The whole API](docs/explore.md)                                          | list all endpoints and close the holes in the list         |
-| [Commands](docs/commands.md)                                              | every command, option and exit code                        |
-| [Case file](docs/case-file.md)                                            | the JSON that you or the agent fills                       |
-| [Tests in Kubernetes](docs/cluster.md)                                    | checks for the Helm chart, and results of a build          |
-| [Setup for Kubernetes](docs/stack.md)                                     | plan and write a missing chart, Dockerfile and Jenkinsfile |
-| [Update](docs/update.md)                                                  | bring a ZIP download into the repository of your company   |
-| [Templates](docs/templates.md)                                            | syntax and values                                          |
-| [Test design](docs/test-design.md)                                        | how test conditions are derived and covered                |
-| [Database access](docs/database.md)                                       | masked queries, approval, hook for MCP servers             |
-| [Architecture](docs/architecture.md)                                      | modules, data flow and design decisions                    |
-| [Testing](docs/testing.md)                                                | how testferry itself is tested                             |
+| Document                                                                  | Content                                                              |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [Setup guide](docs/setup-guide.md) ([Tiếng Việt](docs/setup-guide.vi.md)) | from an empty workspace to the first finished test                   |
+| [Pairs](docs/pairs.md)                                                    | which service and which test repository belong together              |
+| [The whole API](docs/explore.md)                                          | list all endpoints and close the holes in the list                   |
+| [Commands](docs/commands.md)                                              | every command, option and exit code                                  |
+| [Case file](docs/case-file.md)                                            | the JSON that you or the agent fills                                 |
+| [Tests in Kubernetes](docs/cluster.md)                                    | checks for the Helm chart, and results of a build                    |
+| [Kit](docs/kit.md)                                                        | base class, templates, Serenity settings and libraries for new tests |
+| [Setup for Kubernetes](docs/stack.md)                                     | plan and write a missing chart, Dockerfile and Jenkinsfile           |
+| [Update](docs/update.md)                                                  | bring a ZIP download into the repository of your company             |
+| [Templates](docs/templates.md)                                            | syntax and values                                                    |
+| [Test design](docs/test-design.md)                                        | how test conditions are derived and covered                          |
+| [Database access](docs/database.md)                                       | masked queries, approval, hook for MCP servers                       |
+| [Architecture](docs/architecture.md)                                      | modules, data flow and design decisions                              |
+| [Testing](docs/testing.md)                                                | how testferry itself is tested                                       |
 
 ## Limits
 

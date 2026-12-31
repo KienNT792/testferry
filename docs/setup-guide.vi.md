@@ -23,7 +23,7 @@ thứ hai, phần lớn các bước rất ngắn vì có thể dùng lại temp
 - [ ] Node.js 18 trở lên: `node --version`
 - [ ] Repo service và repo component test tương ứng đã có trên máy
 - [ ] Repo test có file init schema (`CREATE TABLE ...`)
-- [ ] Một component test mà team coi là chuẩn, dùng làm mẫu cho template
+- [ ] Nếu team đã có test viết theo cách mới: một test được coi là chuẩn, dùng làm mẫu cho template
 - [ ] Nên có nhưng không bắt buộc: repo database và local stack để chạy test
 
 Mọi lệnh chạy ở thư mục gốc của workspace, dùng `cmd` hoặc PowerShell.
@@ -155,6 +155,19 @@ giá trị này khi tool tìm thấy chart. Nếu máy bạn không chạy đư�
 Chi tiết: [Tests in Kubernetes](cluster.md). Repo chưa có chart? Xem [Setup for Kubernetes](stack.md).
 
 ## 5. Viết template
+
+**Repo chỉ có test cũ?** Để testferry tự sinh mọi thứ mà test mới cần: base class, template, cấu hình Serenity. Với
+`pom.xml` sẵn có, tool chỉ thêm thư viện còn thiếu, không thay file:
+
+```bat
+node testferry\bin\testferry.js kit
+node testferry\bin\testferry.js kit --write
+```
+
+Sau đó compile, xem `git diff`, duyệt template như ở bước 6 và bỏ qua phần còn lại của bước 5 và 6. Chi tiết:
+[Kit](kit.md).
+
+**Team đã có test viết theo cách mới?** Viết template giống các test đó.
 
 Template là bản sao của test mẫu, trong đó phần thay đổi được thay bằng biến. Làm lần lượt từng file của test mẫu.
 

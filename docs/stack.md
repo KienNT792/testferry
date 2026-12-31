@@ -5,6 +5,7 @@ Kubernetes. Perhaps a pull request with the new setup exists, but is not merged.
 which parts are needed, asks a person for the values and writes the files.
 
 ```sh
+node testferry/bin/testferry.js kit --write                              # base class, templates and libraries, see Kit
 node testferry/bin/testferry.js stack --like origin/feature/new-setup    # plan
 node testferry/bin/testferry.js schema pull --write                      # tables and procedures, if there are none yet
 node testferry/bin/testferry.js stack fill                               # enter the values
@@ -22,7 +23,7 @@ and never checks it out. Without a reference, only the service decides which par
 | which parts exist: database, stub server, cache, broker, CI | files                                           |
 | the place where you can look up a value                     | values: images, addresses, namespaces, accounts |
 | names of the variables of the test Job                      | contents of these variables                     |
-| Maven dependencies and classes that are missing here        | code                                            |
+|                                                             | code, templates and entries of `pom.xml`        |
 
 ## The plan
 
@@ -77,6 +78,11 @@ INVALID PACKAGE BODY PKG_FEE: PLS-00201: identifier 'PKG_LIMIT' must be declared
 init schema loaded, 0 errors, 1 invalid objects
 ```
 
+## Other services
+
+Other services are not part of the release, only a stub server is. It loads the JSON files of `stubs.files`: which request
+fits, and which response comes back. A request that fits none gets 404. With [`kit`](kit.md) each case writes its own files.
+
 ## The files
 
 `stack write` refuses to work on `master`, `main` or `develop`, and never replaces a file that it did not write or that
@@ -103,7 +109,7 @@ create and delete the objects of the chart, to read logs and to run `kubectl exe
 
 - It knows no second database of another kind, for example SQL Server next to Oracle. It names it and leaves its variables
   open. Add a container of your own to the chart.
-- It writes no Java code. When the templates use a base class that this branch does not have, `stack` names it.
+- It writes no Java code and does not touch `pom.xml`. [`kit`](kit.md) does.
 - It knows Oracle, Redis, Kafka, RabbitMQ, Mountebank and WireMock. The variables of the Kafka part fit the image
   `apache/kafka`, those of the database fit `gvenzl/oracle-xe` and `gvenzl/oracle-free`. Other images may need other
   names in `values.yaml`.

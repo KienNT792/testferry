@@ -9,7 +9,8 @@ import java.util.Map;
 
 /**
  * Compares JSON. Every expected field must be there with the same value, further fields are allowed. Lists must have the
- * same length and order. "#notNull" accepts every value except null, "#any" accepts everything.
+ * same length and order. "#notNull" accepts every value except null, "#any" accepts
+ * everything, also a missing field.
  */
 final class JsonCheck {
 
@@ -44,7 +45,7 @@ final class JsonCheck {
         } else if (expected instanceof Map && actual instanceof Map) {
             for (Map.Entry<?, ?> field : ((Map<?, ?>) expected).entrySet()) {
                 String at = path + "." + field.getKey();
-                if (field.getValue() != null && !((Map<?, ?>) actual).containsKey(field.getKey())) {
+                if (field.getValue() != null && !"#any".equals(field.getValue()) && !((Map<?, ?>) actual).containsKey(field.getKey())) {
                     differences.add(at + " is missing");
                 } else {
                     compare(field.getValue(), ((Map<?, ?>) actual).get(field.getKey()), at, differences);

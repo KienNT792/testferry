@@ -22,8 +22,9 @@ for (const f of files(dir)) {
   }
 }
 if (!ports.size) ports.set(Number(defaultPort), { protocol: 'http', port: Number(defaultPort), stubs: [] });
-// Without this, Mountebank answers 200 with an empty body when no stub fits, and a missing stub stays unnoticed.
+// Without this last stub, Mountebank answers 200 with an empty body when no stub fits, and a missing stub stays
+// unnoticed. "defaultResponse" would not do: its status also goes into stubs that name no status.
+const none = { statusCode: 404, headers: { 'Content-Type': 'text/plain' }, body: 'No stub fits this request' };
 for (const p of ports.values())
-  if (p.protocol === 'http' && !p.defaultResponse)
-    p.defaultResponse = { statusCode: 404, headers: { 'Content-Type': 'text/plain' }, body: 'No stub fits this request' };
+  if (p.protocol === 'http' && !p.defaultResponse) p.stubs.push({ responses: [{ is: none }] });
 console.log(JSON.stringify({ imposters: [...ports.values()] }, null, 2));

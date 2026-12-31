@@ -74,7 +74,7 @@ test('[REQ-26] finds the needed parts in a branch and copies no value from it', 
   assert.match(r.out, /^no +rabbitmq/m);
   assert.match(
     r.out,
-    /WARN +the templates use the class ComponentTest.*\(reference: .*ComponentTest\.java\)/,
+    /WARN +the templates use ComponentTest, which this branch does not have.*testferry\.js kit/,
   );
   assert.match(r.out, /tests\.command .*\[mvn -B test\]/);
   assert.match(r.out, /NEXT user.*\nRUN .*stack fill/);
@@ -98,14 +98,14 @@ test('[REQ-26] asks about a part that only the reference has', (t) => {
     'rabbit:\n  image: secret.corp/rabbitmq:3\nmock:\n  image: mockserver:5\n',
   );
   writeText(path.join(other, 'helm/x/templates/a.yaml'), 'kind: ServiceAccount\n---\nkind: Ingress\n');
-  writeText(path.join(other, 'pom.xml'), '<dependency><artifactId>serenity-core</artifactId></dependency>');
+  // Without a template nothing tells which stub files the tests write.
+  fs.rmSync(w.data('templates/stub.json.tpl'));
   const r = w.run('stack', '--like', 'other');
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /^ASK +rabbitmq +only the reference has it, reference: helm\/x\/values\.yaml:2$/m);
   assert.match(r.out, /^ASK +stubs/m);
   assert.match(r.out, /uses MockServer/);
   assert.match(r.out, /also has: ServiceAccount, Ingress/);
-  assert.match(r.out, /build file of the reference also has: serenity-core/);
   assert.doesNotMatch(r.out, /secret\.corp/);
   assert.match(w.run('stack', 'set', 'parts.rabbitmq=yes').out, /rabbitmq\.image/);
   assert.doesNotMatch(w.run('stack', 'set', 'parts.rabbitmq=no').out, /rabbitmq/);
@@ -120,6 +120,9 @@ test('[REQ-26] plans without a reference and explains an unknown branch', (t) =>
   assert.equal(wrong.code, 2);
   assert.match(wrong.out, /No folder and no branch: nowhere.*Branches: convert, master/);
   assert.equal(w.run('stack', '--like=-x').code, 2);
+  assert.match(w.run('stack').out, /^create +stubs +wiremock/m);
+  fs.rmSync(w.data('stack.json'));
+  fs.rmSync(w.data('templates/stub.json.tpl'));
   const r = w.run('stack');
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /^ASK +stubs/m);

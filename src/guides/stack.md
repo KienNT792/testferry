@@ -11,6 +11,6 @@ Use this when the branch has no Helm chart, Dockerfile or Jenkinsfile for the te
 
 - Never put a password, token or address of a shared environment into `stack.json`. A real secret is written as `secret:<name>/<key>` and must exist in the namespace. The password of the temporary database is invented.
 - EDITED: the user changed this file by hand. Do not use --force.
-- "the templates use the class X, but this branch has no such class": the generated tests would not compile. testferry does not write this class, because it holds decisions of the team. Tell the user, and write it only when the user asks.
+- "the templates use X, which this branch does not have": the generated tests would not compile. Run `kit` and follow `guide setup`. Do not copy the class from the reference.
 - "keep": the file existed before. Do not change it.
 - Do not run the scripts in `ci/`. The pipeline does.

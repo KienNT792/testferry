@@ -18,19 +18,19 @@ a `"?"` is left. A complete example is
 
 ## Fields of a case
 
-| Field           | Meaning                                                                                                                                 |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`            | unique in the whole project                                                                                                             |
-| `name`          | name of the test method                                                                                                                 |
-| `oldTest`       | the old test that this case replaces, or `null`                                                                                         |
-| `covers`        | ids of the test conditions that the case checks. See [Test design](test-design.md)                                                      |
-| `request`       | `path`, `headers`, `body`                                                                                                               |
-| `expected.from` | the test basis: `old test`, `spec <ticket and criterion>` or `observed`                                                                 |
-| `expected.code` | HTTP status                                                                                                                             |
-| `expected.body` | JSON or text. Use `""` for no body                                                                                                      |
-| `seed`          | rows for this case                                                                                                                      |
-| `stubs`         | answers of other services: `name`, `method`, `path`, `status`, `body`                                                                   |
-| `messages`      | messages that the service must send: `to` (topic, or exchange and key) and `body`. See [Tests in Kubernetes](cluster.md#check-messages) |
+| Field           | Meaning                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`            | unique in the whole project                                                                                                                 |
+| `name`          | name of the test method                                                                                                                     |
+| `oldTest`       | the old test that this case replaces, or `null`                                                                                             |
+| `covers`        | ids of the test conditions that the case checks. See [Test design](test-design.md)                                                          |
+| `request`       | `path`, `headers`, `body`                                                                                                                   |
+| `expected.from` | the test basis: `old test`, `spec <ticket and criterion>` or `observed`                                                                     |
+| `expected.code` | HTTP status                                                                                                                                 |
+| `expected.body` | JSON or text. Use `""` for no body. For `"#notNull"` and `"#any"` see [Kit](kit.md#expected-values)                                         |
+| `seed`          | rows for this case                                                                                                                          |
+| `stubs`         | answers of other services: `name`, `method`, `path` (with the query), `requestBody` (only if the body decides the answer), `status`, `body` |
+| `messages`      | messages that the service must send: `to` (topic, or exchange and key) and `body`. See [Tests in Kubernetes](cluster.md#check-messages)     |
 
 You can add your own fields and use them in a template.
 

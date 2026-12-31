@@ -23,7 +23,7 @@ At any time, `next` says which step comes now and who does it.
 - [ ] Node.js 18 or newer: `node --version`
 - [ ] The service repository and its component test repository are on your machine
 - [ ] The test repository has a file with the init schema (`CREATE TABLE ...`)
-- [ ] One component test that your team considers good. It is the model for the templates
+- [ ] If the team has converted tests already: one that it considers good, as the model for the templates
 - [ ] Useful, but optional: the database repository, and the local stack that runs the tests
 
 All commands run in the workspace folder, on Linux, macOS, and in `cmd` or PowerShell on Windows.
@@ -156,6 +156,18 @@ get it when testferry finds a chart. Set `"test": ""` if they cannot run on your
 a build. See [Tests in Kubernetes](cluster.md). No chart in the repository yet? See [Setup for Kubernetes](stack.md).
 
 ## 5. Write the templates
+
+**Only old tests in the repository?** Then let testferry write everything that new tests need. It adds missing libraries to
+your `pom.xml` and replaces nothing:
+
+```sh
+node testferry/bin/testferry.js kit
+node testferry/bin/testferry.js kit --write
+```
+
+Compile, look at `git diff`, approve the templates as in step 6, and skip the rest of steps 5 and 6. Details: [Kit](kit.md).
+
+**The team has converted tests already?** Then write templates that look like them.
 
 A template is a copy of your model test in which the changing parts are replaced. Take the files of the model test one
 after the other.

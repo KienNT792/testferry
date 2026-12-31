@@ -31,6 +31,7 @@ Run it in `{WS}`: `{CMD} <command>`
 | know the progress                                   | `status -p <project>`                                              |
 | read the result of a Jenkins build                  | `results <folder> --build <number> -p <project>`                   |
 | check whether tests can work in Kubernetes          | `cluster -p <project>`                                             |
+| the repository has only old tests                   | `kit -p <project>`, then `guide setup`                             |
 | add the missing Helm chart, Dockerfile, Jenkinsfile | `stack --like <branch> -p <project>`, then `guide stack`           |
 | see coverage, traceability and open risks           | `report -p <project>`                                              |
 | see one table or procedure                          | `schema show <name> [--db] -p <project>`                           |
@@ -42,7 +43,7 @@ Run it in `{WS}`: `{CMD} <command>`
 ## Rules
 
 - `plan` says WARN about old tests without an endpoint: follow `guide case`, part "Old tests with helpers from a library".
-- Change only files under `cases/` and, during setup, `templates/` and `config.json`. Never change `approvals.json`, `pairs.json`, generated files, the init schema or the repositories. `stack write` is the only way to add the Kubernetes setup, `schema add` and `schema pull` the only ways to add database objects.
+- Change only files under `cases/` and, during setup, `templates/` and `config.json`. Never change `approvals.json`, `pairs.json`, generated files, the init schema or the repositories. Never copy a file or a part of one from another branch. `kit --write` is the only way to add the base class and libraries, `stack write` the only way to add the Kubernetes setup, `schema add` and `schema pull` the only ways to add database objects.
 - Never run `pair confirm` yourself. Show the user the folders and the evidence, and let the user run it.
 - Expected code and body come from the old test or the specification. A value taken from the running service is "observed" and only the user can approve it.
 - Send only SQL printed by `dbquery` to a database MCP tool. Never write your own query. Never change data there, even if the tool can: SIT is shared, and test data belongs into the local stack through "seed". If a call is blocked, stop and tell the user.

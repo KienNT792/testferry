@@ -27,6 +27,7 @@ lies in JSON files that people can read and review.
 | `design.js`                                                    | test conditions                                                                                              |
 | `project.js`                                                   | configuration, case files, approvals, state                                                                  |
 | `packet.js`, `prep.js`                                         | work packet and case skeleton                                                                                |
+| `kit.js`, `maven.js`, `pom.js`, `kit/`                         | the files that new tests need, the libraries of a Maven project, and edits in `pom.xml`                      |
 | `seed.js`, `template.js`                                       | SQL statements, values for templates, rendering                                                              |
 | `build.js`, `check.js`, `schema.js`                            | generate, check, run, init schema                                                                            |
 | `cluster.js`, `results.js`                                     | static checks of chart and pipeline, results of a build                                                      |

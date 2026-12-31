@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-31
+
+### Added
+
+- `kit` writes what new tests need into a repository that has only old ones: base class, loader for the CSV files, JSON
+  comparison, templates and Serenity settings. It adds missing libraries to the existing `pom.xml` and replaces nothing.
+- Templates know `stub.urlPath`, `stub.query`, `stub.queryList`, `stub.requestBody` and `{{@first}}`.
+- The pipeline script writes the Serenity report, also when a test failed.
+
+### Changed
+
+- `stack` without converted templates leads to `kit`, and no longer looks for classes and libraries in the reference.
+- Mountebank answers 404 when no stub fits. Before, it answered 200 with an empty body.
+
+### Removed
+
+- `stack code` of 0.11.0, which took classes and parts of `pom.xml` from another branch. That version was withdrawn.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added
@@ -179,7 +197,8 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/KienNT792/testferry/compare/v0.10.0...v0.12.0
 [0.10.0]: https://github.com/KienNT792/testferry/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/KienNT792/testferry/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/KienNT792/testferry/compare/v0.9.0...v0.9.1

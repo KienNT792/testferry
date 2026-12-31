@@ -1,5 +1,20 @@
 # Set up a project
 
+Two ways lead to templates. Choose the first one when the repository holds only old tests.
+
+## No converted test yet: the kit
+
+1. `kit` shows the plan: base class, templates, Serenity settings and the libraries that pom.xml lacks. Show it to the user.
+2. "add the versions": ask the user which versions the company uses. Do not guess, and do not take them from the internet.
+3. "The project has its own templates": the user decides whether `kit --templates` replaces them.
+4. `kit --write`, then compile with the printed command. Fix an error in pom.xml or in the new classes, and tell the user what you changed. Never replace pom.xml by another one.
+5. Does the service need a login or a fixed header? The old tests show it. Add it to `request()` in ComponentTest.
+6. NEXT user: the user approves the templates.
+
+Never copy classes, templates or parts of pom.xml from another branch. A branch of QA only shows which parts are needed.
+
+## The team has converted tests
+
 The templates must produce exactly what QA writes by hand.
 
 1. Set the open values in config.json. The folders of the repositories are in pairs.json, change them only with `pair set`. "tests", "initSchema" and the output paths start at the component test repository.
@@ -14,11 +29,11 @@ The templates must produce exactly what QA writes by hand.
 Template syntax:
 {{a.b}} value, {{csv a}} {{json a}} {{pretty a}} {{java a}} {{xml a}} escaped value,
 {{#list}}...{{/list}} loop or "if not empty", {{^x}}...{{/x}} if empty,
-{{.}} current item, {{@index}} from 1, {{@last}} true for the last item.
+{{.}} current item, {{@index}} from 1, {{@first}} and {{@last}} true for this item.
 
 Values: suite (name of the case file), testClass, method, path, handler, cleanup, cleanupPairs, dml, dmlPairs, sharedDml, sharedDmlPairs, cases[] with id, name, request.path, request.headers, request.body, expected.code, expected.body, seed, stubs, dml, dmlPairs, cleanup, cleanupPairs.
 In a pair, {{csv 0}} and {{csv 1}} are the two SQL statements of one CSV row.
 headerList of a case has one item with header and value for each request header.
 Inside cases, "name" is the case name. caseId and caseName also work inside a stub.
-A template with "per": "stub" also has stub.method, stub.path, stub.status, stub.body, stubIndex. "per": "case" writes one file for each case.
+A template with "per": "stub" also has stub.method, stub.path, stub.urlPath, stub.query, stub.queryList, stub.requestBody, stub.status, stub.body, stubIndex. "per": "case" writes one file for each case.
 You may add your own fields to a case and use them in a template.
