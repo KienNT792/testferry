@@ -14,6 +14,8 @@ It expects this common setup:
 **testferry does none of this.** It never calls Helm, `kubectl`, Jenkins or AWS and needs no rights there. It checks the
 files before and reads the report after.
 
+No chart yet, for example because the pull request with it is not merged? See [Setup for Kubernetes](stack.md).
+
 ## Tell testferry about it
 
 In `testferry-projects/<name>/config.json`:

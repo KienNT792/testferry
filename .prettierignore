@@ -3,3 +3,4 @@ coverage/
 package-lock.json
 examples/orders-workspace/orders-*/
 examples/orders-workspace/testferry-projects/
+src/stack-files/

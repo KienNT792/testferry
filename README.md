@@ -133,19 +133,21 @@ flowchart LR
 
 ## Documentation
 
-| Document                                                                  | Content                                                 |
-| ------------------------------------------------------------------------- | ------------------------------------------------------- |
-| [Setup guide](docs/setup-guide.md) ([Tiếng Việt](docs/setup-guide.vi.md)) | from an empty workspace to the first finished test      |
-| [Pairs](docs/pairs.md)                                                    | which service and which test repository belong together |
-| [The whole API](docs/explore.md)                                          | list all endpoints and close the holes in the list      |
-| [Commands](docs/commands.md)                                              | every command, option and exit code                     |
-| [Case file](docs/case-file.md)                                            | the JSON that you or the agent fills                    |
-| [Tests in Kubernetes](docs/cluster.md)                                    | checks for the Helm chart, and results of a build       |
-| [Templates](docs/templates.md)                                            | syntax and values                                       |
-| [Test design](docs/test-design.md)                                        | how test conditions are derived and covered             |
-| [Database access](docs/database.md)                                       | masked queries, approval, hook for MCP servers          |
-| [Architecture](docs/architecture.md)                                      | modules, data flow and design decisions                 |
-| [Testing](docs/testing.md)                                                | how testferry itself is tested                          |
+| Document                                                                  | Content                                                    |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [Setup guide](docs/setup-guide.md) ([Tiếng Việt](docs/setup-guide.vi.md)) | from an empty workspace to the first finished test         |
+| [Pairs](docs/pairs.md)                                                    | which service and which test repository belong together    |
+| [The whole API](docs/explore.md)                                          | list all endpoints and close the holes in the list         |
+| [Commands](docs/commands.md)                                              | every command, option and exit code                        |
+| [Case file](docs/case-file.md)                                            | the JSON that you or the agent fills                       |
+| [Tests in Kubernetes](docs/cluster.md)                                    | checks for the Helm chart, and results of a build          |
+| [Setup for Kubernetes](docs/stack.md)                                     | plan and write a missing chart, Dockerfile and Jenkinsfile |
+| [Update](docs/update.md)                                                  | bring a ZIP download into the repository of your company   |
+| [Templates](docs/templates.md)                                            | syntax and values                                          |
+| [Test design](docs/test-design.md)                                        | how test conditions are derived and covered                |
+| [Database access](docs/database.md)                                       | masked queries, approval, hook for MCP servers             |
+| [Architecture](docs/architecture.md)                                      | modules, data flow and design decisions                    |
+| [Testing](docs/testing.md)                                                | how testferry itself is tested                             |
 
 ## Limits
 

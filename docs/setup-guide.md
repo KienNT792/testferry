@@ -153,7 +153,7 @@ Paths start at the component test repository. A finished example:
 
 If the tests run in Kubernetes, `cluster` names the Helm chart, for example `"cluster": { "chart": "helm/orders" }`. New projects
 get it when testferry finds a chart. Set `"test": ""` if they cannot run on your machine at all. Results then come only from
-a build. See [Tests in Kubernetes](cluster.md).
+a build. See [Tests in Kubernetes](cluster.md). No chart in the repository yet? See [Setup for Kubernetes](stack.md).
 
 ## 5. Write the templates
 
@@ -321,6 +321,9 @@ with step 3. Step 6 is needed again, because the other repository may differ.
 This folder describes your internal systems. Never put it into a public repository.
 
 ## Update testferry
+
+Computers without access to GitHub: `update.cmd` brings a ZIP download into the repository of your company. See
+[Update from a ZIP file](update.md).
 
 Replace the `testferry` folder and run `init` again, with `--guard` if you use it. Your data lies outside this folder
 and stays as it is. Read the [changelog](../CHANGELOG.md) before.

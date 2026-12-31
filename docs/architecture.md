@@ -15,23 +15,25 @@ lies in JSON files that people can read and review.
 
 ## Modules
 
-| Module                                    | Task                                                                   |
-| ----------------------------------------- | ---------------------------------------------------------------------- |
-| `cli.js`, `paths.js`                      | command line, exit codes, location of workspace and data               |
-| `repos.js`, `pairs.js`, `pair.js`         | find repositories, store pairs with their evidence, commands for pairs |
-| `sql.js`, `java.js`                       | read SQL and Java text                                                 |
-| `api.js`, `explore.js`                    | the whole API, open places, comparison with OpenAPI                    |
-| `trace.js`, `shape.js`                    | calls of an endpoint, JSON shapes, exceptions, unfinished code         |
-| `old-tests.js`                            | find old tests and their assertions                                    |
-| `design.js`                               | test conditions                                                        |
-| `project.js`                              | configuration, case files, approvals, state                            |
-| `packet.js`, `prep.js`                    | work packet and case skeleton                                          |
-| `seed.js`, `template.js`                  | SQL statements, values for templates, rendering                        |
-| `build.js`, `check.js`, `schema.js`       | generate, check, run, init schema                                      |
-| `cluster.js`, `results.js`                | static checks of chart and pipeline, results of a build                |
-| `next.js`, `changes.js`, `report.js`      | navigation, change detection, report                                   |
-| `dbquery.js`, `guard.js`                  | masked queries, hook                                                   |
-| `workspace.js`, `setup.js`, `guides/*.md` | `init`, `scan`, `doctor`, `plan`, texts for the agent                  |
+| Module                                     | Task                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| `cli.js`, `paths.js`                       | command line, exit codes, location of workspace and data               |
+| `repos.js`, `pairs.js`, `pair.js`          | find repositories, store pairs with their evidence, commands for pairs |
+| `sql.js`, `java.js`                        | read SQL and Java text                                                 |
+| `api.js`, `explore.js`                     | the whole API, open places, comparison with OpenAPI                    |
+| `trace.js`, `shape.js`                     | calls of an endpoint, JSON shapes, exceptions, unfinished code         |
+| `old-tests.js`                             | find old tests and their assertions                                    |
+| `design.js`                                | test conditions                                                        |
+| `project.js`                               | configuration, case files, approvals, state                            |
+| `packet.js`, `prep.js`                     | work packet and case skeleton                                          |
+| `seed.js`, `template.js`                   | SQL statements, values for templates, rendering                        |
+| `build.js`, `check.js`, `schema.js`        | generate, check, run, init schema                                      |
+| `cluster.js`, `results.js`                 | static checks of chart and pipeline, results of a build                |
+| `stack.js`, `reference.js`, `stack-files/` | plan and write a missing Kubernetes setup, read a reference branch     |
+| `update.js`, `unzip.js`                    | bring a download into another repository                               |
+| `next.js`, `changes.js`, `report.js`       | navigation, change detection, report                                   |
+| `dbquery.js`, `guard.js`                   | masked queries, hook                                                   |
+| `workspace.js`, `setup.js`, `guides/*.md`  | `init`, `scan`, `doctor`, `plan`, texts for the agent                  |
 
 ## Decisions
 
@@ -45,5 +47,6 @@ lies in JSON files that people can read and review.
 | A person confirms each pair of repositories   | everything else depends on it, and similar names are easy to mix up                                 |
 | Approvals in a separate file                  | the diff shows who accepted a risk                                                                  |
 | No deployment by testferry                    | the pipeline already does it, and a developer tool should not need rights in a cluster              |
+| `stack` copies nothing from the reference     | a branch that is not merged may still change, and its values belong to another service              |
 | Unclear means blocked                         | an unknown option, an open value or an unreadable database call is an error, never a guess          |
 | Data outside the tool folder                  | an update cannot overwrite it, and it cannot get into this repository                               |

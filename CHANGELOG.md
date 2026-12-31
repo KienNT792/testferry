@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-31
+
+### Added
+
+- `stack` plans and writes the Helm chart, Dockerfile, pipeline scripts and Jenkinsfile that a repository does not have
+  yet. A branch or folder with a finished setup shows which parts are needed. No file and no value is copied from it.
+- `update` and `update.cmd` bring a ZIP download into the Git repository of a company, commit, push and reload.
+- `reload` brings the Kiro skill and the hook in a workspace to the installed version. `next` says when it is needed.
+
+### Fixed
+
+- `results` finds reports below a folder named `target` or `build`.
+- The chart of the example creates the tables in the schema of the application user.
+
 ## [0.7.4] - 2026-12-31
 
 ### Added
@@ -116,7 +130,8 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.7.4...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/KienNT792/testferry/compare/v0.7.4...v0.8.0
 [0.7.4]: https://github.com/KienNT792/testferry/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/KienNT792/testferry/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/KienNT792/testferry/compare/v0.7.1...v0.7.2

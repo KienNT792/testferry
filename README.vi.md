@@ -70,6 +70,8 @@ ví dụ và danh sách lỗi thường gặp. Bước 4 đến 6 chỉ tốn c�
 | Xem coverage, truy vết và rủi ro còn lại    | `report`                                     |
 | Đọc kết quả của một build trên Jenkins      | `results <thư mục> --build <số>`             |
 | Kiểm tra Helm chart trước khi chạy trên EKS | `cluster`                                    |
+| Bổ sung Helm chart, Jenkinsfile còn thiếu   | `stack --like <nhánh mẫu>`                   |
+| Cập nhật tool từ file zip                   | chạy `update.cmd`                            |
 | Xem hoặc sửa cặp repo                       | `pair`, `pair set <tên> --tests <đường dẫn>` |
 
 Khi dùng Kiro, bạn chỉ cần yêu cầu, ví dụ "Dùng testferry viết test cho endpoint mới của project orders". Agent tự chạy
@@ -85,7 +87,10 @@ không cần quyền vào cụm. Tool làm hai việc:
 2. **Sau khi build:** `results` đọc báo cáo Serenity hoặc JUnit XML và cập nhật từng case. Lỗi do môi trường chưa sẵn sàng
    được ghi là `BLOCKED`, tách khỏi test sai.
 
-Chi tiết: [Tests in Kubernetes](docs/cluster.md).
+Repo test chưa có Helm chart, Dockerfile, Jenkinsfile? `stack --like <nhánh mẫu>` đọc nhánh đã convert để biết cần những
+thành phần nào, không chép file hay giá trị nào từ đó. Bạn nhập thông số bằng `stack fill`, rồi `stack write` sinh file.
+
+Chi tiết: [Tests in Kubernetes](docs/cluster.md), [Setup for Kubernetes](docs/stack.md).
 
 ## An toàn dữ liệu
 
@@ -98,5 +103,6 @@ Chi tiết: [Tests in Kubernetes](docs/cluster.md).
 
 - [Hướng dẫn setup project](docs/setup-guide.vi.md)
 - Tiếng Anh: [Pairs](docs/pairs.md), [The whole API](docs/explore.md), [Commands](docs/commands.md),
-  [Case file](docs/case-file.md), [Tests in Kubernetes](docs/cluster.md), [Templates](docs/templates.md), [Test design](docs/test-design.md),
+  [Case file](docs/case-file.md), [Tests in Kubernetes](docs/cluster.md),
+  [Setup for Kubernetes](docs/stack.md), [Update](docs/update.md), [Templates](docs/templates.md), [Test design](docs/test-design.md),
   [Database access](docs/database.md), [Architecture](docs/architecture.md), [Testing](docs/testing.md)

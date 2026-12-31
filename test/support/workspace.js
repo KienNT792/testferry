@@ -161,6 +161,7 @@ function javaFolder(t, files) {
 }
 
 module.exports = {
+  Workspace,
   HOME,
   EXAMPLE,
   BIN,

@@ -71,6 +71,16 @@ jobs:
           node testferry\bin\testferry.js plan || exit /b 1
           node testferry\bin\testferry.js prep "GET /api/v1/orders/{id}" || exit /b 1
           if not exist testferry-projects\orders\cases\OrderGet.json exit /b 1
+      - name: Put the download into the repository of a company
+        working-directory: my workspace
+        run: |
+          git config --global user.name ci && git config --global user.email ci@example.com
+          git init -q --bare -b main "%CD%\company server.git" || exit /b 1
+          call testferry\update.cmd --repo "%CD%\company copy\testferry" --remote "%CD%\company server.git" < nul
+          git -C "company server.git" log --oneline main || exit /b 1
+          node "company copy\testferry\bin\testferry.js" --version || exit /b 1
+          call "company copy\testferry\update.cmd" "%CD%\testferry" < nul
+          git -C "company copy\testferry" diff --exit-code || exit /b 1
       - name: Install the package
         working-directory: my workspace
         run: |

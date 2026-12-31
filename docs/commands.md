@@ -9,29 +9,34 @@ for `node testferry/bin/testferry.js`.
 
 ## Navigate
 
-| Command                                              | Effect                                                                     |
-| ---------------------------------------------------- | -------------------------------------------------------------------------- |
-| `next [case]`                                        | says who does the next step, and how                                       |
-| `status`                                             | lists all cases and their state                                            |
-| `changes [--check]`                                  | lists new, changed, unfinished and removed endpoints                       |
-| `report`                                             | writes `report.md` with traceability, coverage, results and residual risks |
-| `help [command]`                                     | prints all commands, or explains one. `--help` works as well               |
-| `guide case\|new\|db\|fail\|setup\|explore\|cluster` | prints the instructions for one kind of step                               |
+| Command                                                     | Effect                                                                     |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `next [case]`                                               | says who does the next step, and how                                       |
+| `status`                                                    | lists all cases and their state                                            |
+| `changes [--check]`                                         | lists new, changed, unfinished and removed endpoints                       |
+| `report`                                                    | writes `report.md` with traceability, coverage, results and residual risks |
+| `help [command]`                                            | prints all commands, or explains one. `--help` works as well               |
+| `guide case\|new\|db\|fail\|setup\|explore\|cluster\|stack` | prints the instructions for one kind of step                               |
 
 ## Workspace
 
-| Command                                                                   | Effect                                                                                     |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `init [--global]`                                                         | writes the Kiro skill, with `--global` for all workspaces                                  |
-| `init --guard[=strict] [--mcp <server>]`                                  | also installs the hook that blocks writing database calls                                  |
-| `scan`                                                                    | lists the repositories of the workspace                                                    |
-| `pair`                                                                    | shows saved pairs, suggestions and repositories without a partner                          |
-| `pair add [name] [--service <folder>] [--tests <folder>] [--db <folder>]` | saves a pair. Asks for everything that is missing                                          |
-| `pair add --all`                                                          | saves all suggestions                                                                      |
-| `pair set <name> [--service <folder>] [--tests <folder>] [--db <folder>]` | changes a pair. It has to be confirmed again                                               |
-| `pair confirm [name] [--yes] [--like <project>]`                          | shows the evidence and asks for confirmation. `--like` copies the setup of another project |
-| `pair remove <name>`                                                      | forgets a pair                                                                             |
-| `doctor`                                                                  | checks paths, templates, commands and MCP settings                                         |
+| Command                                                                                 | Effect                                                                                                  |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `init [--global]`                                                                       | writes the Kiro skill, with `--global` for all workspaces                                               |
+| `init --guard[=strict] [--mcp <server>]`                                                | also installs the hook that blocks writing database calls                                               |
+| `update [<zip or folder>] [--repo <folder>] [--remote <address>] [--no-push] [--force]` | puts a downloaded version into the repository of your company, see [Update](update.md)                  |
+| `reload`                                                                                | brings the Kiro skill and the hook in the workspace to this version                                     |
+| `scan`                                                                                  | lists the repositories of the workspace                                                                 |
+| `pair`                                                                                  | shows saved pairs, suggestions and repositories without a partner                                       |
+| `pair add [name] [--service <folder>] [--tests <folder>] [--db <folder>]`               | saves a pair. Asks for everything that is missing                                                       |
+| `pair add --all`                                                                        | saves all suggestions                                                                                   |
+| `pair set <name> [--service <folder>] [--tests <folder>] [--db <folder>]`               | changes a pair. It has to be confirmed again                                                            |
+| `pair confirm [name] [--yes] [--like <project>]`                                        | shows the evidence and asks for confirmation. `--like` copies the setup of another project              |
+| `pair remove <name>`                                                                    | forgets a pair                                                                                          |
+| `stack [--like <branch or folder>]`                                                     | plans the missing Helm chart, Dockerfile, scripts and Jenkinsfile, see [Setup for Kubernetes](stack.md) |
+| `stack fill`, `stack set <name>=<value>`                                                | enter the open values                                                                                   |
+| `stack write [--force]`                                                                 | writes the files into the component test repository                                                     |
+| `doctor`                                                                                | checks paths, templates, commands and MCP settings                                                      |
 
 ## Work
 

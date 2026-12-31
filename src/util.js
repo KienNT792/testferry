@@ -38,7 +38,7 @@ function write(f, text) {
   fs.writeFileSync(f, text);
 }
 
-function walk(dir, exts, out = []) {
+function walk(dir, exts, out = [], skip = /^(\.git|\.idea|\.kiro|target|build|out|node_modules|bin)$/) {
   let list;
   try {
     list = fs.readdirSync(dir, { withFileTypes: true });
@@ -49,7 +49,7 @@ function walk(dir, exts, out = []) {
   for (const e of list) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) {
-      if (!/^(\.git|\.idea|\.kiro|target|build|out|node_modules|bin)$/.test(e.name)) walk(p, exts, out);
+      if (!skip.test(e.name)) walk(p, exts, out, skip);
     } else if (exts.includes(path.extname(e.name).toLowerCase())) out.push(p);
   }
   return out;

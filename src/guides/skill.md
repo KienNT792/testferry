@@ -19,30 +19,33 @@ Run it in `{WS}`: `{CMD} <command>`
 
 ## Which command for which request
 
-| The user wants                                 | Command                                                            |
-| ---------------------------------------------- | ------------------------------------------------------------------ |
-| convert or write the test of one endpoint      | `prep "POST /orders" -p <project>`                                 |
-| convert several endpoints                      | `next -p <project>`, again after each one                          |
-| test an API that was just finished             | `changes -p <project>`, then `next -p <project>`                   |
-| see which tests are outdated                   | `changes -p <project>`                                             |
-| get test data from a real database             | `dbquery <case> --where "TABLE: condition" -p <project>`           |
-| know what an endpoint uses                     | `prep "POST /orders" -p <project>`, then read the packet           |
-| list all APIs, or check that none is missing   | `explore -p <project>`                                             |
-| know the progress                              | `status -p <project>`                                              |
-| read the result of a Jenkins build             | `results <folder> --build <number> -p <project>`                   |
-| check whether tests can work in Kubernetes     | `cluster -p <project>`                                             |
-| see coverage, traceability and open risks      | `report -p <project>`                                              |
-| see one table or procedure                     | `schema show <name> [--db] -p <project>`                           |
-| compare the init schema with the DB repository | `schema audit -p <project>`                                        |
-| map a service to its component test repository | `pair`, then `pair add <name> --service <folder> --tests <folder>` |
-| correct such a pair                            | `pair set <name> --tests <folder>`                                 |
+| The user wants                                      | Command                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------ |
+| convert or write the test of one endpoint           | `prep "POST /orders" -p <project>`                                 |
+| convert several endpoints                           | `next -p <project>`, again after each one                          |
+| test an API that was just finished                  | `changes -p <project>`, then `next -p <project>`                   |
+| see which tests are outdated                        | `changes -p <project>`                                             |
+| get test data from a real database                  | `dbquery <case> --where "TABLE: condition" -p <project>`           |
+| know what an endpoint uses                          | `prep "POST /orders" -p <project>`, then read the packet           |
+| list all APIs, or check that none is missing        | `explore -p <project>`                                             |
+| know the progress                                   | `status -p <project>`                                              |
+| read the result of a Jenkins build                  | `results <folder> --build <number> -p <project>`                   |
+| check whether tests can work in Kubernetes          | `cluster -p <project>`                                             |
+| add the missing Helm chart, Dockerfile, Jenkinsfile | `stack --like <branch> -p <project>`, then `guide stack`           |
+| see coverage, traceability and open risks           | `report -p <project>`                                              |
+| see one table or procedure                          | `schema show <name> [--db] -p <project>`                           |
+| compare the init schema with the DB repository      | `schema audit -p <project>`                                        |
+| map a service to its component test repository      | `pair`, then `pair add <name> --service <folder> --tests <folder>` |
+| correct such a pair                                 | `pair set <name> --tests <folder>`                                 |
 
 ## Rules
 
-- Change only files under `cases/` and, during setup, `templates/` and `config.json`. Never change `approvals.json`, `pairs.json`, generated files, the init schema or the repositories.
+- Change only files under `cases/` and, during setup, `templates/` and `config.json`. Never change `approvals.json`, `pairs.json`, generated files, the init schema or the repositories. `stack write` is the only way to add the Kubernetes setup.
 - Never run `pair confirm` yourself. Show the user the folders and the evidence, and let the user run it.
 - Expected code and body come from the old test or the specification. A value taken from the running service is "observed" and only the user can approve it.
 - Send only SQL printed by `dbquery` to a database MCP tool. Never write your own query. Never change data there, even if the tool can: SIT is shared, and test data belongs into the local stack through "seed". If a call is blocked, stop and tell the user.
+- Values asked by `stack` come from the user. Never guess them or take them from another branch.
+- `update` and `update.cmd` are for the user only: they push to a Git server. After WARN about the Kiro skill, run `reload` and ask the user to start a new session.
 - Never deploy: no helm, kubectl or aws. The pipeline does it. A test that was BLOCKED in a build is not wrong, do not change it.
 - Do not read whole repositories, the init schema or log files. Use the packet and `schema show`.
 - Invented data only. No secrets. cmd syntax, never PowerShell. No commits.

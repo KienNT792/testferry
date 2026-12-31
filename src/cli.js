@@ -21,11 +21,14 @@ const COMMANDS = {
   ...require('./results').resultCommands,
   ...require('./cluster').clusterCommands,
   ...require('./stack').stackCommands,
+  ...require('./update').updateCommands,
   ...require('./report').reportCommands,
 };
 // Options of each command. A trailing "=" marks an option that needs a value.
 const OPTIONS = {
   init: ['global', 'guard', 'mcp='],
+  reload: [],
+  update: ['repo=', 'remote=', 'no-push', 'force'],
   scan: [],
   pair: ['service=', 'tests=', 'db=', 'like=', 'all', 'yes'],
   guide: [],
@@ -48,7 +51,7 @@ const OPTIONS = {
   report: [],
   schema: ['db', 'write'],
 };
-const WITHOUT_PROJECT = ['init', 'scan', 'pair', 'guide', 'guard'];
+const WITHOUT_PROJECT = ['init', 'reload', 'update', 'scan', 'pair', 'guide', 'guard'];
 
 const HELP = `testferry ${version}. Usage: ${CMD} <command> [-p <project>]
 
@@ -63,6 +66,9 @@ Workspace
   init [--global]              write the Kiro skill (--global: for all workspaces)
   init --guard[=strict]        also block writing through the database MCP server
        [--mcp <server>]        (strict: allow only the queries of dbquery)
+  update [<zip or folder>]     put a downloaded version into the repository of your company, commit and push
+       [--repo <folder>] [--remote <address>] [--no-push] [--force]
+  reload                       bring the Kiro skill in the workspace to this version
   scan                         list the repositories of the workspace
   pair                         show the pairs of service and test repositories
   pair add [name]              enter a pair, or save all suggestions with --all
@@ -147,6 +153,8 @@ const MEANT = {
   test: 'run',
   verify: 'check',
   start: 'next',
+  upgrade: 'update',
+  sync: 'update',
   helm: 'stack',
   jenkins: 'stack',
   scaffold: 'stack',

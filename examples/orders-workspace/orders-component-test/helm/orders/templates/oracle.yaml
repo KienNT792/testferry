@@ -13,6 +13,19 @@ spec:
       labels:
         app: {{ .Release.Name }}-oracle
     spec:
+      initContainers:
+        # Oracle would run an SQL file of its init folder as SYS. The tables belong to the user of the application.
+        - name: init-script
+          image: {{ .Values.redis.image }}
+          command: [sh, -c]
+          args:
+            - |
+              echo '#!/bin/sh' > /init/load.sh
+              echo 'sqlplus -s -L app/app@//localhost/XEPDB1 @/schema/init.sql < /dev/null' >> /init/load.sh
+              chmod a+rx /init/load.sh
+          volumeMounts:
+            - name: init-script
+              mountPath: /init
       containers:
         - name: oracle
           image: {{ .Values.oracle.image }}
@@ -27,6 +40,8 @@ spec:
               value: app
           volumeMounts:
             - name: init
+              mountPath: /schema
+            - name: init-script
               mountPath: /container-entrypoint-initdb.d
           readinessProbe:
             exec:
@@ -37,6 +52,8 @@ spec:
         - name: init
           configMap:
             name: {{ .Release.Name }}-init
+        - name: init-script
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

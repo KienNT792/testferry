@@ -152,7 +152,7 @@ Trong `testferry-projects\orders\config.json`, tool để `"?"` ở những giá
 
 Nếu test chạy trên Kubernetes, `cluster` khai báo Helm chart, ví dụ `"cluster": { "chart": "helm/orders" }`. Project mới có sẵn
 giá trị này khi tool tìm thấy chart. Nếu máy bạn không chạy được test, đặt `"test": ""`, khi đó kết quả chỉ lấy từ build.
-Chi tiết: [Tests in Kubernetes](cluster.md).
+Chi tiết: [Tests in Kubernetes](cluster.md). Repo chưa có chart? Xem [Setup for Kubernetes](stack.md).
 
 ## 5. Viết template
 
@@ -316,6 +316,9 @@ Vẫn phải làm lại bước 6 vì repo khác có thể có cách viết khá
 Thư mục này mô tả hệ thống nội bộ. Không đưa lên repo công khai.
 
 ## Cập nhật testferry
+
+Máy không vào được GitHub: `update.cmd` đưa file zip vừa tải vào repo của công ty, commit, push và cập nhật skill cho Kiro.
+Xem [Update from a ZIP file](update.md).
 
 Thay thư mục `testferry` bằng bản mới rồi chạy lại `init`, thêm `--guard` nếu đang dùng. Dữ liệu của bạn nằm ngoài thư mục
 này nên không bị ảnh hưởng. Nên đọc [changelog](../CHANGELOG.md) trước.

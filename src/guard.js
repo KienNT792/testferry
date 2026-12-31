@@ -133,9 +133,21 @@ const guardCommands = {
 function hookFile(servers, strict) {
   return `${JSON.stringify({ version: 'v1', hooks: servers.map((s) => ({ name: `testferry-db-guard-${s}`, description: `Allow only ${strict ? 'testferry queries' : 'reading'} through the MCP server ${s}`, trigger: 'PreToolUse', matcher: `@${s}`, action: { type: 'command', command: `node "${posix(BIN)}" guard${strict ? ' --strict' : ''}` }, timeout: 10 })) }, null, 2)}\n`;
 }
+// The settings of a hook file that an earlier version wrote.
+function hookSettings(text) {
+  try {
+    const hooks = JSON.parse(text).hooks;
+    return {
+      servers: hooks.map((h) => h.matcher.replace(/^@/, '')),
+      strict: hooks.some((h) => / --strict$/.test(h.action.command)),
+    };
+  } catch {
+    return null; // Somebody rewrote the file.
+  }
+}
 const guarded = (dirs, server) =>
   dirs.some((d) => {
     const f = path.join(d, '.kiro', HOOK);
     return isFile(f) && read(f).includes(JSON.stringify(`@${server}`));
   });
-module.exports = { HOOK, writes, judge, hookFile, guarded, guardCommands };
+module.exports = { HOOK, writes, judge, hookFile, hookSettings, guarded, guardCommands };

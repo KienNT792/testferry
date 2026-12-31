@@ -26,7 +26,7 @@ pipeline {
   }
   post {
     always {
-      junit testResults: 'component-test-report/target/*-reports/*.xml', allowEmptyResults: true
+      junit testResults: 'component-test-report/*-reports/*.xml, component-test-report/test-results/**/*.xml', allowEmptyResults: true
       archiveArtifacts artifacts: 'component-test-report/**', allowEmptyArchive: true
     }
     cleanup {

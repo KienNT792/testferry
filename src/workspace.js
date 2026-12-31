@@ -6,7 +6,7 @@ const { read, isFile, fail, write } = require('./util');
 const { WS, PROJECTS, CMD } = require('./paths');
 const { scan } = require('./repos');
 const { mcpServers } = require('./dbquery');
-const { HOOK, hookFile } = require('./guard');
+const { HOOK, hookFile, hookSettings } = require('./guard');
 
 const GUIDES = path.join(__dirname, 'guides');
 const TOPICS = ['case', 'new', 'db', 'fail', 'setup', 'explore', 'cluster', 'stack'];
@@ -15,10 +15,36 @@ const guide = (name) =>
     .replace(/\{CMD\}/g, () => CMD)
     .replace(/\{WS\}/g, () => WS);
 
+// Copies of the skill in the workspace and in the home folder. They belong to one version of testferry.
+const SKILL = '.kiro/skills/testferry/SKILL.md';
+const skills = () => [WS, os.homedir()].map((d) => path.join(d, SKILL)).filter(isFile);
+const oldSkills = () => skills().filter((f) => read(f) !== guide('skill'));
+
 const workspaceCommands = {
+  // Brings the copies in the workspace to this version, for example after an update or a "git pull".
+  reload() {
+    const old = oldSkills();
+    for (const f of old) {
+      write(f, guide('skill'));
+      console.log(`reload  ${f}`);
+    }
+    let hooks = 0;
+    for (const f of [WS, os.homedir()].map((d) => path.join(d, '.kiro', HOOK)).filter(isFile)) {
+      const s = hookSettings(read(f));
+      const text = s && hookFile(s.servers, s.strict);
+      if (!text || text === read(f)) continue;
+      write(f, text);
+      hooks++;
+      console.log(`reload  ${f}`);
+    }
+    if (old.length || hooks)
+      console.log('reload  start a new Kiro session, so that it reads the new instructions');
+    else if (skills().length) console.log('reload  the instructions for Kiro are up to date');
+    else console.log(`reload  no instructions for Kiro yet. Run in the workspace: ${CMD} init`);
+  },
   init(pr, args, opt) {
     const base = opt.global ? os.homedir() : WS;
-    const f = path.join(base, '.kiro/skills/testferry/SKILL.md');
+    const f = path.join(base, SKILL);
     write(f, guide('skill'));
     console.log(`write   ${f}`);
     if (opt.guard) {
@@ -50,4 +76,4 @@ const workspaceCommands = {
     console.log(guide(topic));
   },
 };
-module.exports = { TOPICS, workspaceCommands };
+module.exports = { TOPICS, oldSkills, workspaceCommands };

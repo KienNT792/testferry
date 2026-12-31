@@ -21,7 +21,12 @@ until code=$(k exec "$pod" -c tests -- cat /tmp/tests.exit 2>/dev/null) && [ -n 
 done
 k logs "$pod" -c tests >"$REPORT/tests.log" || true
 for part in @deployments@; do k logs "deployment/$RELEASE-$part" --all-containers >"$REPORT/$part.log" || true; done
-k exec "$pod" -c tests -- sh -c 'for d in target/surefire-reports target/failsafe-reports target/site/serenity build/test-results build/reports; do [ ! -d "$d" ] || echo "$d"; done | tar cf - -T -' | tar xf - -C "$REPORT"
+k exec "$pod" -c tests -- sh -c '
+  mkdir -p /tmp/report
+  for d in target/surefire-reports target/failsafe-reports target/site/serenity build/test-results build/reports; do
+    [ ! -d "$d" ] || cp -r "$d" /tmp/report/
+  done
+  tar cf - -C /tmp/report .' | tar xf - -C "$REPORT"
 k exec "$pod" -c tests -- touch /tmp/report.collected || true
 tail -n 40 "$REPORT/tests.log"
 exit "$code"

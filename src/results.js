@@ -111,7 +111,7 @@ function serenity(text) {
 
 const MAX_FILE = 30000000;
 function readResults(target) {
-  const files = isDir(target) ? walk(target, ['.xml', '.json']) : [target];
+  const files = isDir(target) ? walk(target, ['.xml', '.json'], [], /^$/) : [target];
   return files
     .filter((f) => fs.statSync(f).size <= MAX_FILE)
     .flatMap((f) => (/\.xml$/i.test(f) ? junit(read(f)) : serenity(read(f))));

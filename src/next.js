@@ -6,6 +6,7 @@ const { routineObject, stage } = require('./seed');
 const { planRows } = require('./setup');
 const { changes } = require('./changes');
 const { isConfirmed } = require('./pairs');
+const { oldSkills } = require('./workspace');
 const { allPairs } = require('./pair');
 
 const CORE = ['service', 'testRepo', 'tests', 'initSchema'];
@@ -255,6 +256,8 @@ function summary(pr) {
 
 const nextCommands = {
   next(pr, args) {
+    if (oldSkills().length)
+      console.log(`WARN The Kiro skill belongs to another version of testferry. Run: ${CMD} reload`);
     const open = Object.entries(allPairs()).filter(([, p]) => !isConfirmed(p));
     if (pr) {
       console.log(`PROJECT ${pr.name}: ${summary(pr)}`);
