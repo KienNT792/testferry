@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-stubs
+  labels: {{- include "testferry.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-stubs
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-stubs
+        {{- include "testferry.labels" . | nindent 8 }}
+    spec:
+      {{- include "testferry.pod" . | nindent 6 }}
+      {{- if .Values.stubs.files }}
+      initContainers:
+        - name: copy
+          image: {{ .Values.tests.image }}
+          command: [sh, -c]
+          args:
+            - cp -r "{{ .Values.stubs.files }}"/. /mappings/ && chmod -R a+rX /mappings
+          volumeMounts:
+            - name: mappings
+              mountPath: /mappings
+      {{- end }}
+      containers:
+        - name: stubs
+          image: {{ .Values.stubs.image }}
+          ports:
+            {{- range .Values.stubs.ports }}
+            - containerPort: {{ . }}
+            {{- end }}
+          {{- if .Values.stubs.files }}
+          volumeMounts:
+            - name: mappings
+              mountPath: /home/wiremock/mappings
+          {{- end }}
+          readinessProbe:
+            tcpSocket:
+              port: {{ first .Values.stubs.ports }}
+            periodSeconds: 5
+            failureThreshold: 60
+          resources: {{- toYaml .Values.stubs.resources | nindent 12 }}
+      {{- if .Values.stubs.files }}
+      volumes:
+        - name: mappings
+          emptyDir: {}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-stubs
+  labels: {{- include "testferry.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Release.Name }}-stubs
+  ports:
+    {{- range .Values.stubs.ports }}
+    - name: http-{{ . }}
+      port: {{ . }}
+    {{- end }}

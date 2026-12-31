@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-rabbitmq
+  labels: {{- include "testferry.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-rabbitmq
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-rabbitmq
+        {{- include "testferry.labels" . | nindent 8 }}
+    spec:
+      {{- include "testferry.pod" . | nindent 6 }}
+      containers:
+        - name: rabbitmq
+          image: {{ .Values.rabbitmq.image }}
+          ports:
+            - containerPort: 5672
+          {{- with .Values.rabbitmq.env }}
+          env:
+            {{- include "testferry.env" (dict "root" $ "env" .) | nindent 12 }}
+          {{- end }}
+          readinessProbe:
+            tcpSocket:
+              port: 5672
+            periodSeconds: 5
+            failureThreshold: 60
+          resources: {{- toYaml .Values.rabbitmq.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-rabbitmq
+  labels: {{- include "testferry.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Release.Name }}-rabbitmq
+  ports:
+    - port: 5672

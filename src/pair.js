@@ -318,4 +318,4 @@ const pairCommands = {
   },
 };
 
-module.exports = { allPairs, pairCommands };
+module.exports = { allPairs, repeat, terminal, pairCommands };

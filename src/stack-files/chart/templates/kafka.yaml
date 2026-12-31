@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-kafka
+  labels: {{- include "testferry.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-kafka
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-kafka
+        {{- include "testferry.labels" . | nindent 8 }}
+    spec:
+      {{- include "testferry.pod" . | nindent 6 }}
+      containers:
+        - name: kafka
+          image: {{ .Values.kafka.image }}
+          ports:
+            - containerPort: 9092
+          {{- with .Values.kafka.env }}
+          env:
+            {{- include "testferry.env" (dict "root" $ "env" .) | nindent 12 }}
+          {{- end }}
+          readinessProbe:
+            tcpSocket:
+              port: 9092
+            periodSeconds: 5
+            failureThreshold: 60
+          resources: {{- toYaml .Values.kafka.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-kafka
+  labels: {{- include "testferry.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Release.Name }}-kafka
+  ports:
+    - port: 9092

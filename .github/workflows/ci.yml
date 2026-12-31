@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'ci/**']
   pull_request:
 
 permissions:
@@ -103,7 +103,7 @@ jobs:
         run: |
           (cd orders-component-test && mvn -B -q test -Dtest=OrderCreateTest) || true
           node ../../bin/testferry.js results orders-component-test/target/surefire-reports --build ${{ github.run_number }} | tee result.txt || true
-          grep -q 'OrderCreate: 11 failed' result.txt
+          grep -Eq 'OrderCreate: 11 (failed|blocked)' result.txt
 
   helm:
     name: Render the Helm chart of the example
@@ -122,6 +122,32 @@ jobs:
           grep -q 'CREATE TABLE CUSTOMER_ORDER' rendered.yaml
           grep -q '/price-api/prices/BIG' rendered.yaml
           grep -q 'name: build-1-tests' rendered.yaml
+
+  cluster:
+    name: Install the written setup in Kubernetes with ${{ matrix.stubs }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        stubs: [wiremock, mountebank]
+    services:
+      registry:
+        image: registry:2
+        ports: ['5000:5000']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: kind create cluster --wait 2m
+      - run: scripts/kind-check.sh ${{ matrix.stubs }} "$RUNNER_TEMP"
+      - name: State of the cluster after a failure
+        if: failure()
+        run: |
+          kubectl get pods -A || true
+          kubectl describe pods || true
+          kubectl get events --sort-by=.lastTimestamp || true
 
   oracle:
     name: Run the generated SQL in Oracle

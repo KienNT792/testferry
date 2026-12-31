@@ -374,4 +374,4 @@ const clusterCommands = {
   },
 };
 
-module.exports = { ignored, globs, names, inspect, clusterCommands };
+module.exports = { files, ignored, globs, names, inspect, clusterCommands };

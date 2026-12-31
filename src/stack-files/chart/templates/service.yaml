@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-service
+  labels: {{- include "testferry.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-service
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-service
+        {{- include "testferry.labels" . | nindent 8 }}
+    spec:
+      {{- include "testferry.pod" . | nindent 6 }}
+      {{- with .Values.service.waitFor }}
+      initContainers:
+        {{- include "testferry.wait" (dict "root" $ "for" .) | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: service
+          image: {{ .Values.service.image }}
+          ports:
+            - containerPort: {{ .Values.service.port }}
+          env:
+            {{- include "testferry.env" (dict "root" $ "env" .Values.service.env) | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.service.health }}
+              port: {{ .Values.service.port }}
+            periodSeconds: 5
+            failureThreshold: 120
+          resources: {{- toYaml .Values.service.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-service
+  labels: {{- include "testferry.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Release.Name }}-service
+  ports:
+    - port: {{ .Values.service.port }}

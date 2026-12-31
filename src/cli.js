@@ -20,6 +20,7 @@ const COMMANDS = {
   ...require('./explore').exploreCommands,
   ...require('./results').resultCommands,
   ...require('./cluster').clusterCommands,
+  ...require('./stack').stackCommands,
   ...require('./report').reportCommands,
 };
 // Options of each command. A trailing "=" marks an option that needs a value.
@@ -42,6 +43,7 @@ const OPTIONS = {
   check: [],
   run: [],
   cluster: [],
+  stack: ['like=', 'force'],
   results: ['build=', 'image='],
   report: [],
   schema: ['db', 'write'],
@@ -56,7 +58,7 @@ Navigate
   changes [--check]            new, changed and removed endpoints of the service
   report                       traceability and completion report
   help [command]               this text, or the lines about one command
-  guide <topic>                instructions: case, new, db, fail, setup, explore, cluster
+  guide <topic>                instructions: case, new, db, fail, setup, explore, cluster, stack
 Workspace
   init [--global]              write the Kiro skill (--global: for all workspaces)
   init --guard[=strict]        also block writing through the database MCP server
@@ -70,6 +72,11 @@ Workspace
        [--yes] [--like <project>]
   pair remove <name>           forget a pair
   doctor                       check the setup of a project
+  stack [--like <branch>]      plan the Helm chart, Dockerfile, scripts and Jenkinsfile that are missing.
+                               A branch or folder that has them already shows which parts are needed
+  stack fill                   enter the open values. Only a person knows them
+  stack set <name>=<value>     enter values without questions
+  stack write [--force]        write the files into the component test repository
 Work
   explore                      the whole API with its tests, and places that may hide more
        [--openapi <file>]      also compare with an OpenAPI file
@@ -140,6 +147,9 @@ const MEANT = {
   test: 'run',
   verify: 'check',
   start: 'next',
+  helm: 'stack',
+  jenkins: 'stack',
+  scaffold: 'stack',
 };
 function unknown(word) {
   const near = Object.keys(COMMANDS).find(

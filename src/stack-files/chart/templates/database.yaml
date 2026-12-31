@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-database
+  labels: {{- include "testferry.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-database
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-database
+        {{- include "testferry.labels" . | nindent 8 }}
+    spec:
+      {{- include "testferry.pod" . | nindent 6 }}
+      {{- if .Values.database.initFolder }}
+      initContainers:
+        # The init schema travels in the image of the tests. A ConfigMap would stop at 1 MiB.
+        - name: schema
+          image: {{ .Values.tests.image }}
+          command: [sh, -c]
+          args:
+            - cp "{{ .Values.database.schema }}" /schema/init.sql && cp {{ .Values.tests.scripts }}/load-schema.sh /init/ && chmod -R a+rX /schema && chmod a+rx /init/load-schema.sh
+          volumeMounts:
+            - name: schema
+              mountPath: /schema
+            - name: init
+              mountPath: /init
+      {{- end }}
+      containers:
+        - name: database
+          image: {{ .Values.database.image }}
+          ports:
+            - containerPort: {{ .Values.database.port }}
+          env:
+            {{- include "testferry.env" (dict "root" $ "env" .Values.database.env) | nindent 12 }}
+          readinessProbe:
+            {{- if .Values.database.initFolder }}
+            # The port opens before the schema is loaded.
+            exec:
+              command: [test, -f, /tmp/schema-loaded]
+            {{- else }}
+            tcpSocket:
+              port: {{ .Values.database.port }}
+            {{- end }}
+            periodSeconds: 5
+            failureThreshold: 180
+          resources: {{- toYaml .Values.database.resources | nindent 12 }}
+          {{- if .Values.database.initFolder }}
+          volumeMounts:
+            - name: schema
+              mountPath: /schema
+            - name: init
+              mountPath: {{ .Values.database.initFolder }}
+      volumes:
+        - name: schema
+          emptyDir: {}
+        - name: init
+          emptyDir: {}
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-database
+  labels: {{- include "testferry.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Release.Name }}-database
+  ports:
+    - port: {{ .Values.database.port }}

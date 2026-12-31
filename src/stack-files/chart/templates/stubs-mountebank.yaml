@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-stubs
+  labels: {{- include "testferry.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-stubs
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-stubs
+        {{- include "testferry.labels" . | nindent 8 }}
+    spec:
+      {{- include "testferry.pod" . | nindent 6 }}
+      {{- if .Values.stubs.files }}
+      initContainers:
+        - name: copy
+          image: {{ .Values.tests.image }}
+          command: [sh, -c]
+          args:
+            - cp -r "{{ .Values.stubs.files }}" /work/stubs && cp {{ .Values.tests.scripts }}/mountebank.js /work/ && chmod -R a+rwX /work
+          volumeMounts:
+            - name: work
+              mountPath: /work
+      {{- end }}
+      containers:
+        - name: stubs
+          image: {{ .Values.stubs.image }}
+          {{- if .Values.stubs.files }}
+          command: [sh, -c]
+          args:
+            - node /work/mountebank.js /work/stubs {{ first .Values.stubs.ports }} > /tmp/imposters.json && exec mb --configfile /tmp/imposters.json --noParse --allowInjection
+          volumeMounts:
+            - name: work
+              mountPath: /work
+          {{- else }}
+          # The tests create the imposters through port 2525.
+          command: [mb, --allowInjection]
+          {{- end }}
+          ports:
+            {{- range .Values.stubs.ports }}
+            - containerPort: {{ . }}
+            {{- end }}
+            - containerPort: 2525
+          readinessProbe:
+            tcpSocket:
+              port: {{ if .Values.stubs.files }}{{ first .Values.stubs.ports }}{{ else }}2525{{ end }}
+            periodSeconds: 5
+            failureThreshold: 60
+          resources: {{- toYaml .Values.stubs.resources | nindent 12 }}
+      {{- if .Values.stubs.files }}
+      volumes:
+        - name: work
+          emptyDir: {}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-stubs
+  labels: {{- include "testferry.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Release.Name }}-stubs
+  ports:
+    - name: admin
+      port: 2525
+    {{- range .Values.stubs.ports }}
+    - name: http-{{ . }}
+      port: {{ . }}
+    {{- end }}

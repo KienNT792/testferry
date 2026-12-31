@@ -156,6 +156,10 @@ const setupCommands = {
       console.log(
         `note  Helm chart found. If the tests run in Kubernetes, add to ${pr.conf}: "cluster": { "chart": "${chart}" }`,
       );
+    else
+      console.log(
+        `note  no Helm chart in the test repository. If the tests will run in Kubernetes: ${pr.cmd('stack --like <branch>')}`,
+      );
     const mcp = mcpServers(pr.cfg.dbMcp);
     console.log(
       mcp.length

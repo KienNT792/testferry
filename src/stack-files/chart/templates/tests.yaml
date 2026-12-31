@@ -1,0 +1,28 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-tests
+  labels: {{- include "testferry.labels" . | nindent 4 }}
+spec:
+  # A second attempt would run on data that the first one changed, and would hide the first result.
+  backoffLimit: 0
+  activeDeadlineSeconds: {{ .Values.tests.timeoutSeconds }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-tests
+        {{- include "testferry.labels" . | nindent 8 }}
+    spec:
+      {{- include "testferry.pod" . | nindent 6 }}
+      restartPolicy: Never
+      initContainers:
+        {{- include "testferry.wait" (dict "root" $ "for" .Values.tests.waitFor) | nindent 8 }}
+      containers:
+        - name: tests
+          image: {{ .Values.tests.image }}
+          command: [sh, {{ .Values.tests.scripts }}/run-tests.sh]
+          {{- with .Values.tests.env }}
+          env:
+            {{- include "testferry.env" (dict "root" $ "env" .) | nindent 12 }}
+          {{- end }}
+          resources: {{- toYaml .Values.tests.resources | nindent 12 }}

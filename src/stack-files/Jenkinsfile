@@ -1,0 +1,36 @@
+// Builds the image of the tests, installs one Helm release for this build, runs the tests in it and removes it.
+pipeline {
+  agent @agent@
+  parameters {
+    string(name: 'SERVICE_IMAGE', defaultValue: '', description: 'Image of the service under test, with its tag')
+  }
+  options {
+    timeout(time: 90, unit: 'MINUTES')
+  }
+  stages {
+    stage('Image of the tests') {
+      steps {
+        sh 'sh @scripts@/build-image.sh'
+      }
+    }
+    stage('Install') {
+      steps {
+        sh 'sh @scripts@/install.sh'
+      }
+    }
+    stage('Test') {
+      steps {
+        sh 'sh @scripts@/test.sh'
+      }
+    }
+  }
+  post {
+    always {
+      junit testResults: 'component-test-report/target/*-reports/*.xml', allowEmptyResults: true
+      archiveArtifacts artifacts: 'component-test-report/**', allowEmptyArchive: true
+    }
+    cleanup {
+      sh 'sh @scripts@/uninstall.sh'
+    }
+  }
+}

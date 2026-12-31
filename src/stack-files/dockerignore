@@ -1,0 +1,7 @@
+.git
+.idea
+.kiro
+target
+build
+component-test-report
+.kubeconfig-*
