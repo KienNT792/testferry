@@ -43,6 +43,7 @@ const PARTS = {
   mountebank: /mountebank|\bmb\s+(start|--)/i,
   wiremock: /wiremock/i,
   mockserver: /mockserver/i,
+  sqlserver: /mssql|sqlserver/i,
 };
 const COMMON = ['Deployment', 'StatefulSet', 'Service', 'ConfigMap', 'Job', 'Pod', 'List'];
 

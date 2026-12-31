@@ -155,7 +155,8 @@ flowchart LR
   code. It does not see calls through reflection, generated code or a library outside the service repository.
 - `RouterFunction` and JAX-RS endpoints are found, but have to be entered by hand. An endpoint that leaves no trace in the
   source is found only by the comparison with an OpenAPI file.
-- The database must be Oracle. Other dialects are not tested.
+- The database must be Oracle. When a service also uses another one, for example SQL Server, testferry says so. It writes
+  no container, schema or test data for it.
 - It covers HTTP endpoints. Message listeners are listed, but testferry writes no tests for them.
 - The code shows what a service does, not what it should do. New endpoints still need a specification.
 - The integration with Kiro and with MCP servers is tested with simulated calls, not inside Kiro.

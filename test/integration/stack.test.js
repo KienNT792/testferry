@@ -234,3 +234,49 @@ test('[REQ-26] keeps a chart that exists already', (t) => {
   assert.match(r.out, /keep +helm\/orders exists already/);
   assert.equal(readText(w.tests('helm/orders/values.yaml')), chart);
 });
+
+test('[REQ-26] does not lead another database to the Oracle container', (t) => {
+  const w = oldMaster(t);
+  const settings = w.path('orders-service/src/main/resources/application.yml');
+  fs.appendFileSync(
+    settings,
+    `
+second:
+  datasource:
+    jdbc-url: \${SECOND_URL}
+    username: \${SECOND_USER}
+    password: \${SECOND_PASSWORD}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+third:
+  datasource:
+    url: jdbc:sqlserver://old.example.com:1433;databaseName=X
+`,
+  );
+  const r = w.run('stack', '--like', 'convert');
+  assert.equal(r.code, 0, r.out);
+  assert.match(
+    r.out,
+    /WARN +the service also uses SQL Server\. testferry writes no container, schema or data for it$/m,
+  );
+  assert.doesNotMatch(r.out, /old\.example\.com/);
+  const { env } = readJson(w.data('stack.json')).service;
+  assert.deepEqual(
+    [env.SECOND_URL, env.SECOND_USER, env.SECOND_PASSWORD, env.THIRD_DATASOURCE_URL],
+    ['?', '?', '?', '?'],
+  );
+  assert.match(env.DB_URL, /^jdbc:oracle/);
+  assert.equal(env.DB_USER, '{dbUser}');
+});
+
+test('[REQ-26] sees another database in the build file alone', (t) => {
+  const w = oldMaster(t);
+  const pom = w.path('orders-service/pom.xml');
+  writeText(
+    pom,
+    readText(pom).replace(
+      '</project>',
+      '<!-- --><dependency><artifactId>mssql-jdbc</artifactId></dependency></project>',
+    ),
+  );
+  assert.match(w.run('stack').out, /also uses SQL Server/);
+});

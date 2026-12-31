@@ -365,9 +365,14 @@ test('[REQ-28] says what it cannot find or decide', (t) => {
     d.session = 'READER';
     delete d.SOURCE['APP.PKG_FEE.PACKAGE BODY'];
   });
+  fs.appendFileSync(
+    w.path('orders-service/src/main/resources/application.yml'),
+    'reports:\n  datasource:\n    url: jdbc:sqlserver://reports:1433\n',
+  );
   const r = w.run('schema', 'pull', '--write');
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /not found or not visible: PRC_CANCEL_ORDER/);
+  assert.match(r.out, /also uses SQL Server\. These names may belong there/);
   assert.match(r.out, /ACCOUNT exists in several schemas: APP, OTHER\. Set "dbSchema"/);
   assert.match(r.out, /source of PACKAGE BODY PKG_FEE is not visible/);
   w.edit('config.json', (c) => ({ ...c, dbSchema: 'app' }));

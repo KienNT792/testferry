@@ -6,6 +6,7 @@ const { WS, CMD } = require('./paths');
 const { json, hash } = require('./project');
 const { trace } = require('./trace');
 const { repeat, terminal } = require('./pair');
+const { otherDatabases } = require('./datasources');
 const { folderTree, openTree, inspectTree, protectedBranch } = require('./reference');
 
 // Sets up a component test repository that has no Helm chart and no pipeline yet. A reference, for example a pull
@@ -179,6 +180,7 @@ const testCommand = (pr) => {
 function target(name, value, s) {
   const n = name.toLowerCase();
   const jdbc = `jdbc:oracle:thin:@${env('database')}:1521/${env('dbService')}`;
+  if (/^jdbc:(?!oracle)/.test(value)) return null;
   if (/^jdbc:/.test(value) || /datasource.*url|jdbc.?url|(db|database|oracle).?url/.test(n)) return jdbc;
   const kind = (re) => re.test(n);
   if (kind(/redis/)) {
@@ -219,10 +221,17 @@ const variable = (key) =>
     .replace(/_$/, '');
 function serviceEnv(pr, s) {
   const out = {};
+  const other = otherDatabases(pr.java);
   for (const [key, value] of pr.java.settings) {
     if (/^(management|springdoc|swagger|info|server|logging)\b/.test(key)) continue;
     const m = /^\$\{([\w.-]+)(?::(.*))?\}$/.exec(value);
     const old = m ? m[2] || '' : value;
+    // The address of another database than Oracle. Only a person knows where it leads to in the tests.
+    if (other.owns(key)) {
+      if (/(url|uri|host|port|username|user|password)$/i.test(key))
+        out[variable(m ? m[1] : key)] = PLACEHOLDER;
+      continue;
+    }
     let v = target(key, old, s);
     if (v === null && /(^|[.-])(url|uri|host|hosts|addresses|endpoint)$/.test(key))
       v = m && !old && s.parts.stubs ? `http://${env('stubs')}:${env('stubsPort')}` : PLACEHOLDER;
@@ -682,6 +691,12 @@ const actions = {
       if (deps.length)
         notes.push(`the build file of the reference also has: ${deps.join(', ')}. Add what the tests need`);
       for (const n of notes) console.log(`WARN    ${n}`);
+    }
+    for (const kind of otherDatabases(pr.java).kinds) {
+      const at = kind === 'SQL Server' && ref ? ref.at.sqlserver : '';
+      console.log(
+        `WARN    the service also uses ${kind}. testferry writes no container, schema or data for it${at ? ` (reference: ${at})` : ''}`,
+      );
     }
     if (s.parts.database && !hasSchema(pr))
       console.log(

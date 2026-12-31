@@ -29,7 +29,7 @@ lies in JSON files that people can read and review.
 | `seed.js`, `template.js`                                       | SQL statements, values for templates, rendering                                                              |
 | `build.js`, `check.js`, `schema.js`                            | generate, check, run, init schema                                                                            |
 | `cluster.js`, `results.js`                                     | static checks of chart and pipeline, results of a build                                                      |
-| `stack.js`, `reference.js`, `stack-files/`                     | plan and write a missing Kubernetes setup, read a reference branch                                           |
+| `stack.js`, `reference.js`, `datasources.js`, `stack-files/`   | plan and write a missing Kubernetes setup, read a reference branch                                           |
 | `update.js`, `unzip.js`                                        | bring a download into another repository                                                                     |
 | `next.js`, `changes.js`, `report.js`                           | navigation, change detection, report                                                                         |
 | `dbquery.js`, `guard.js`                                       | masked queries, hook                                                                                         |

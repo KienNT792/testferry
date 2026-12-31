@@ -3,6 +3,7 @@ const { PLACEHOLDER, read, uniq, fail, write, walk } = require('./util');
 const { sqlTables, blankSql, Schema } = require('./sql');
 const { trace } = require('./trace');
 const { mcpEntries } = require('./dbquery');
+const { otherDatabases } = require('./datasources');
 const { connect } = require('./mcp');
 const { Catalog, SYSTEM, NAME } = require('./catalog');
 const { table, routineObject } = require('./seed');
@@ -502,6 +503,11 @@ async function pull(pr, names, opt) {
       }`,
     );
     if (p.missing.length) console.log(`WARN  not found or not visible: ${some(p.missing.map(([n]) => n))}`);
+    const { kinds } = otherDatabases(pr.java);
+    if (p.missing.length && kinds.length)
+      console.log(
+        `note  the service also uses ${kinds.join(' and ')}. These names may belong there, not to Oracle`,
+      );
     if (p.ignored.size) console.log(`note  left out by "dbIgnore": ${some([...p.ignored])}`);
     if (opt.write) p.notes.push(...p.inspect());
     const notes = uniq([...p.notes, ...catalog.notes]);

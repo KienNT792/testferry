@@ -101,6 +101,8 @@ create and delete the objects of the chart, to read logs and to run `kubectl exe
 
 ## What it cannot do
 
+- It knows no second database of another kind, for example SQL Server next to Oracle. It names it and leaves its variables
+  open. Add a container of your own to the chart.
 - It writes no Java code. When the templates use a base class that this branch does not have, `stack` names it.
 - It knows Oracle, Redis, Kafka, RabbitMQ, Mountebank and WireMock. The variables of the Kafka part fit the image
   `apache/kafka`, those of the database fit `gvenzl/oracle-xe` and `gvenzl/oracle-free`. Other images may need other
