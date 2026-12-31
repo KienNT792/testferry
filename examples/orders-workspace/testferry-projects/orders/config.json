@@ -30,5 +30,8 @@
   "commands": {
     "compile": "mvn -q test-compile",
     "test": "mvn -q test -Dtest={{testClass}}"
+  },
+  "cluster": {
+    "chart": "helm/orders"
   }
 }

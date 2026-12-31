@@ -5,7 +5,9 @@ const { json, placeholders } = require('./project');
 const { table, stage } = require('./seed');
 const { design, uncovered } = require('./design');
 
-const RESULT = { passed: 'PASSED', failed: 'FAILED' };
+const RESULT = { passed: 'PASSED', failed: 'FAILED', blocked: 'BLOCKED' };
+const LOCAL = 'PASSED LOCALLY';
+const CASE = { ...RESULT, skipped: 'NOT RUN', 'not run': 'NOT RUN' };
 const percent = (a, b) => (b ? `${Math.floor((100 * a) / b)}%` : 'n/a');
 
 // Test completion report with traceability from the test basis to the cases and their results.
@@ -21,23 +23,44 @@ function report(pr) {
       n,
       spec,
       known: Boolean(found),
-      result: RESULT[stage(pr, n)] || 'NOT RUN',
+      result: RESULT[stage(pr, n)] || (stage(pr, n) === 'waiting' && pr.state(n).passed ? LOCAL : 'NOT RUN'),
+      // Results of a build are known for each case, those of a run on this machine only for the whole file.
+      build: ['passed', 'failed', 'blocked', 'partly run'].includes(stage(pr, n))
+        ? pr.results().suites[n]
+        : undefined,
       conditions,
       gaps,
       skipped,
     };
   });
-  const cases = suites.flatMap((s) => s.spec.cases.map((c) => ({ s, c })));
+  const cases = suites.flatMap((s) =>
+    s.spec.cases.map((c) => ({
+      s,
+      c,
+      result: s.build ? CASE[(s.build.cases[c.id] || {}).status] || 'NOT RUN' : s.result,
+    })),
+  );
   const tested = new Set(suites.map((s) => s.spec.endpoint));
   const ok = pr.approvals();
   const sum = (f) => suites.reduce((a, s) => a + f(s), 0);
   const conditions = sum((s) => s.conditions.length);
   const covered = conditions - sum((s) => s.gaps.length) - sum((s) => s.skipped.length);
-  const by = (r) => cases.filter((x) => x.s.result === r).length;
+  const by = (r) => cases.filter((x) => x.result === r).length;
   const basis = (c) => (c.oldTest ? `old test ${[].concat(c.oldTest).join(', ')}` : c.expected.from);
   const untested = endpoints.filter((x) => !tested.has(x.key)).map((x) => x.key);
   const left = pr.api.all.filter((e) => e.ignored);
   const open = suites.filter((s) => placeholders(s.spec).length).map((s) => s.n);
+  const builds = [
+    ...new Set(
+      suites
+        .filter((s) => s.build)
+        .map((s) =>
+          [s.build.build || 'without number', s.build.image && `image ${s.build.image}`, s.build.ran]
+            .filter(Boolean)
+            .join(', '),
+        ),
+    ),
+  ];
   const lines = [
     `# Test report: ${pr.name}`,
     '',
@@ -54,7 +77,10 @@ function report(pr) {
         ['Places that may hide an endpoint', pr.api.open.length],
         ['Cases passed', `${by('PASSED')} of ${cases.length}`],
         ['Cases failed', by('FAILED')],
+        ['Cases blocked by the environment', by('BLOCKED')],
         ['Cases not run', by('NOT RUN')],
+        ...(by(LOCAL) ? [['Cases passed on a developer machine only', by(LOCAL)]] : []),
+        ...(builds.length ? [['Builds', builds.join('; ')]] : []),
         ['Test conditions covered', `${covered} of ${conditions} (${percent(covered, conditions)})`],
         ['Test conditions left out with a reason', sum((s) => s.skipped.length)],
       ],
@@ -64,13 +90,13 @@ function report(pr) {
     '',
     table(
       ['Endpoint', 'Case', 'Name', 'Test basis', 'Conditions', 'Result'],
-      cases.map(({ s, c }) => [
+      cases.map(({ s, c, result }) => [
         s.spec.endpoint,
         c.id,
         c.name,
         basis(c),
         (c.covers || []).join(', '),
-        s.result,
+        result,
       ]),
     ),
     '',
@@ -87,6 +113,9 @@ function report(pr) {
       ...suites
         .filter((s) => !s.known)
         .map((s) => `- ${s.n}: the service has no endpoint ${s.spec.endpoint} any more.`),
+      ...suites
+        .filter((s) => (s.spec.notes || {}).messages)
+        .map((s) => `- ${s.n}, messages: ${s.spec.notes.messages}`),
       ...open.map((n) => `- ${n}: the case file is not complete.`),
       ...suites
         .filter((s) => s.gaps.length)

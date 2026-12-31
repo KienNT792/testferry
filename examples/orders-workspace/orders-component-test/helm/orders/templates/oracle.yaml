@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-oracle
+  labels: {{- include "orders.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-oracle
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-oracle
+    spec:
+      containers:
+        - name: oracle
+          image: {{ .Values.oracle.image }}
+          ports:
+            - containerPort: 1521
+          env:
+            - name: ORACLE_RANDOM_PASSWORD
+              value: "true"
+            - name: APP_USER
+              value: app
+            - name: APP_USER_PASSWORD
+              value: app
+          volumeMounts:
+            - name: init
+              mountPath: /container-entrypoint-initdb.d
+          readinessProbe:
+            exec:
+              command: [healthcheck.sh]
+            periodSeconds: 5
+            failureThreshold: 60
+      volumes:
+        - name: init
+          configMap:
+            name: {{ .Release.Name }}-init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-oracle
+  labels: {{- include "orders.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Release.Name }}-oracle
+  ports:
+    - port: 1521

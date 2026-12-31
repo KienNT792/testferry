@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-stubs
+  labels: {{- include "orders.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-stubs
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-stubs
+    spec:
+      containers:
+        - name: stubs
+          image: {{ .Values.stubs.image }}
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: stubs
+              mountPath: /home/wiremock/mappings
+          readinessProbe:
+            httpGet:
+              path: /__admin/health
+              port: 8080
+            periodSeconds: 5
+            failureThreshold: 60
+      volumes:
+        - name: stubs
+          configMap:
+            name: {{ .Release.Name }}-stubs
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-stubs
+  labels: {{- include "orders.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Release.Name }}-stubs
+  ports:
+    - port: 8080

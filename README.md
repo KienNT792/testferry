@@ -89,6 +89,7 @@ over the result.
 | test an API that was just finished    | `changes`, then `next`                    |
 | generate, check and run a case        | `build <case> --run`                      |
 | see coverage, traceability and risks  | `report`                                  |
+| read the result of a pipeline build   | `results <folder> --build <number>`       |
 
 With Kiro you only ask, for example "Use testferry to write the test of the new endpoint in project orders". The agent
 runs the commands. It stops at `NEXT user`, because those decisions are yours.
@@ -124,6 +125,9 @@ flowchart LR
   running service. The last one needs approval.
 - **Test design with known techniques.** Equivalence partitions, boundary values and branches come from the code.
   See [Test design](docs/test-design.md).
+- **Local and in Kubernetes.** The same test runs on a developer machine and in a Helm release of the pipeline. testferry
+  checks the chart before, reads the JUnit or Serenity report after, and never deploys itself. See
+  [Tests in Kubernetes](docs/cluster.md).
 - **Shared databases stay untouched.** Queries are masked and limited, and an optional hook blocks writing calls of
   the agent. See [Database access](docs/database.md).
 
@@ -136,6 +140,7 @@ flowchart LR
 | [The whole API](docs/explore.md)                                          | list all endpoints and close the holes in the list      |
 | [Commands](docs/commands.md)                                              | every command, option and exit code                     |
 | [Case file](docs/case-file.md)                                            | the JSON that you or the agent fills                    |
+| [Tests in Kubernetes](docs/cluster.md)                                    | checks for the Helm chart, and results of a build       |
 | [Templates](docs/templates.md)                                            | syntax and values                                       |
 | [Test design](docs/test-design.md)                                        | how test conditions are derived and covered             |
 | [Database access](docs/database.md)                                       | masked queries, approval, hook for MCP servers          |

@@ -42,8 +42,13 @@ const buildCommands = {
           console.log(`removed ${pr.rel(pr.p(f))}`);
         } else console.log(`note: ${pr.rel(pr.p(f))} is no longer generated, but was edited by hand`);
       }
+    const changed = list.some((o) => !isFile(pr.p(o.file)) || read(pr.p(o.file)) !== o.text);
     for (const o of list) write(pr.p(o.file), o.text);
-    pr.state(name, { files: Object.fromEntries(list.map((o) => [o.file, hash(o.text)])) });
+    if (changed) pr.dropResult(name);
+    pr.state(name, {
+      ...(changed && { built: new Date().toISOString() }),
+      files: Object.fromEntries(list.map((o) => [o.file, hash(o.text)])),
+    });
     console.log(`${list.length} files: ${list.map((o) => pr.rel(pr.p(o.file))).join(', ')}`);
     return 0;
   },
@@ -69,6 +74,11 @@ const buildCommands = {
     const g = buildCommands.gen(pr, [n], opt);
     if (g) return g;
     const c = buildCommands.check(pr, [n]);
+    // Building again after a failure means: fixed, please try it again.
+    if (!c && ['failed', 'blocked', 'partly run'].includes(stage(pr, n))) {
+      pr.dropResult(n);
+      pr.state(n, { failed: null });
+    }
     if (!c && opt.run) return buildCommands.run(pr, [n]);
     showNext(pr, n, c > 0);
     return c;

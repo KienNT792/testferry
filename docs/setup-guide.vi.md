@@ -150,7 +150,9 @@ Trong `testferry-projects\orders\config.json`, tool để `"?"` ở những giá
 }
 ```
 
-Nếu máy bạn không chạy được test, đặt `"test": ""`. Tool sẽ dừng sau bước kiểm tra và nhắc bạn chạy test trên server.
+Nếu test chạy trên Kubernetes, `cluster` khai báo Helm chart, ví dụ `"cluster": { "chart": "helm/orders" }`. Project mới có sẵn
+giá trị này khi tool tìm thấy chart. Nếu máy bạn không chạy được test, đặt `"test": ""`, khi đó kết quả chỉ lấy từ build.
+Chi tiết: [Tests in Kubernetes](cluster.md).
 
 ## 5. Viết template
 
@@ -290,7 +292,7 @@ Setup hoàn tất khi:
 - [ ] `explore` không còn `OPEN`
 - [ ] `doctor` không còn `ERROR`
 - [ ] `approvals.json` có `"templates": true`
-- [ ] `run <case>` hiện `PASS test run 1` và `PASS test run 2`, hoặc test đã đạt trên server
+- [ ] `run <case>` hiện `PASS test run 1` và `PASS test run 2`, hoặc `results` cho thấy mọi case của build đều đạt
 
 ## Service tiếp theo
 
@@ -308,7 +310,7 @@ Vẫn phải làm lại bước 6 vì repo khác có thể có cách viết khá
 | ----------------------------------------------------------------------- | ------------------------------------------------------------ |
 | `pairs.json`                                                            | có, trong repo private của team                              |
 | `<tên>/config.json`, `approvals.json`, `templates/`, `cases/`, `locks/` | có, cùng repo đó                                             |
-| `<tên>/apis.md`, `known.json`, `report.md`                              | có, nếu muốn chia sẻ tiến độ                                 |
+| `<tên>/apis.md`, `known.json`, `report.md`, `results.json`              | có, nếu muốn chia sẻ tiến độ                                 |
 | `<tên>/work/`                                                           | không: packet, log và câu truy vấn. Đã có trong `.gitignore` |
 
 Thư mục này mô tả hệ thống nội bộ. Không đưa lên repo công khai.

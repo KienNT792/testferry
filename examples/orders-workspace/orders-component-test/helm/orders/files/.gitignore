@@ -1,0 +1,3 @@
+# The pipeline copies the init schema and the stubs to this folder.
+*
+!.gitignore

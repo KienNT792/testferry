@@ -66,6 +66,33 @@ class Project {
     const f = bases.map((b) => path.resolve(b, v)).find((x) => fs.existsSync(x));
     return f || fail(`${at}: "${key}" does not exist: ${v}`);
   }
+  // Do the templates check the messages that a case expects?
+  get checksMessages() {
+    return (this.cfg.outputs || []).some((o) => {
+      const f = this.k(o.template);
+      return isFile(f) && /\{\{#\s*(?:\w+\.)?messages\s*\}\}/.test(read(f));
+    });
+  }
+  // Can the tests run on this machine?
+  get canRun() {
+    const c = this.cfg.commands;
+    return Boolean(c && c.test && c.test !== PLACEHOLDER);
+  }
+  // Results of builds that ran somewhere else. The file can be shared with the team.
+  results() {
+    const f = this.k('results.json');
+    return isFile(f) ? json(f) : { suites: {} };
+  }
+  saveResults(store) {
+    write(this.k('results.json'), `${JSON.stringify(store, null, 2)}\n`);
+  }
+  // A result says nothing about files that changed after the build.
+  dropResult(name) {
+    const store = this.results();
+    if (!store.suites[name]) return;
+    delete store.suites[name];
+    this.saveResults(store);
+  }
   get java() {
     return (this._java ??= new Java(this.need('service')));
   }

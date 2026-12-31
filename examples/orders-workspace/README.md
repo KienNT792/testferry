@@ -2,12 +2,13 @@
 
 Three small, invented repositories and a testferry project.
 
-| Folder                      | Content                                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------------------ |
-| `orders-service`            | the parts of a Spring service that testferry reads. Imports are left out, so it does not compile |
-| `orders-db`                 | tables, a package and a procedure                                                                |
-| `orders-component-test`     | init schema, an old test, a shared base class, and the generated files                           |
-| `testferry-projects/orders` | configuration, templates, a finished case and the report                                         |
+| Folder                       | Content                                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `orders-service`             | the parts of a Spring service that testferry reads. Imports are left out, so it does not compile |
+| `orders-db`                  | tables, a package and a procedure                                                                |
+| `orders-component-test`      | init schema, an old test, a shared base class, and the generated files                           |
+| `orders-component-test/helm` | a Helm chart for the service and its tests. The images are invented, so it cannot be installed   |
+| `testferry-projects/orders`  | configuration, templates, a finished case and the report                                         |
 
 `POST /api/v1/orders` is finished. Two endpoints are open, so you can try them:
 

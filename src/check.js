@@ -185,10 +185,13 @@ function check(pr, n) {
         );
     } else E(`case ${c.id}: set expected.from to "spec <ticket and criterion>" or "observed"`);
   }
-  if (t.messaging.length && !(s.notes || {}).messages)
+  const silent = s.cases.filter((c) => !c.messages && /^2/.test(String(c.expected.code)));
+  if (t.messaging.length && silent.length && !(s.notes || {}).messages)
     W(
-      `the endpoint sends messages (${t.messaging.join('; ')}). Say in "notes.messages" how the test covers them`,
+      `the endpoint sends messages (${t.messaging.join('; ')}). Add "messages" to case ${silent.map((c) => c.id).join(', ')}, or say in "notes.messages" how the test covers them`,
     );
+  if (s.cases.some((c) => c.messages && c.messages.length) && !pr.checksMessages)
+    E('cases expect messages, but no template has {{#messages}}, so nothing would check them');
   const text = JSON.stringify(s);
   for (const [re, w] of [
     [/[\w.+-]+@(?!example\.|test\.)[\w-]+\.[a-z]{2,}/i, 'an e-mail address'],

@@ -17,6 +17,8 @@ const COMMANDS = {
   ...require('./dbquery').dbCommands,
   ...require('./guard').guardCommands,
   ...require('./explore').exploreCommands,
+  ...require('./results').resultCommands,
+  ...require('./cluster').clusterCommands,
   ...require('./report').reportCommands,
 };
 // Options of each command. A trailing "=" marks an option that needs a value.
@@ -38,6 +40,8 @@ const OPTIONS = {
   gen: ['compare', 'force'],
   check: [],
   run: [],
+  cluster: [],
+  results: ['build=', 'image='],
   report: [],
   schema: ['db', 'write'],
 };
@@ -50,7 +54,7 @@ Navigate
   status                       progress of all cases
   changes [--check]            new, changed and removed endpoints of the service
   report                       traceability and completion report
-  guide <topic>                instructions: case, new, db, fail, setup, explore
+  guide <topic>                instructions: case, new, db, fail, setup, explore, cluster
 Workspace
   init [--global]              write the Kiro skill (--global: for all workspaces)
   init --guard[=strict]        also block writing through the database MCP server
@@ -75,6 +79,9 @@ Work
   build <case> [--run]         generate the files and check them
   run <case>                   compile, then run the test twice
   check [case]                 check one case, or all
+  cluster                      check the Helm chart and scripts that run the tests in Kubernetes
+  results <folder>             read the result of a build: JUnit XML or a Serenity report
+       [--build <number>] [--image <tag>]
   gen <case> --compare         compare the output with existing files
   schema audit                 compare the init schema with the DB repository
   schema show <name> [--db]    print one object

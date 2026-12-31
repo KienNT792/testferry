@@ -151,8 +151,9 @@ Paths start at the component test repository. A finished example:
 }
 ```
 
-If the tests cannot run on your machine, set `"test": ""`. testferry then stops after the checks and reminds you to run
-the test on the server.
+If the tests run in Kubernetes, `cluster` names the Helm chart, for example `"cluster": { "chart": "helm/orders" }`. New projects
+get it when testferry finds a chart. Set `"test": ""` if they cannot run on your machine at all. Results then come only from
+a build. See [Tests in Kubernetes](cluster.md).
 
 ## 5. Write the templates
 
@@ -296,7 +297,7 @@ The setup is complete when:
 - [ ] `explore` shows no `OPEN`
 - [ ] `doctor` shows no `ERROR`
 - [ ] `approvals.json` has `"templates": true`
-- [ ] `run <case>` shows `PASS test run 1` and `PASS test run 2`, or the test passed on the server
+- [ ] `run <case>` shows `PASS test run 1` and `PASS test run 2`, or `results` shows all cases of a build as passed
 
 ## The next service
 
@@ -314,7 +315,7 @@ with step 3. Step 6 is needed again, because the other repository may differ.
 | ------------------------------------------------------------------------ | ---------------------------------------------------- |
 | `pairs.json`                                                             | yes, in a private repository of your team            |
 | `<name>/config.json`, `approvals.json`, `templates/`, `cases/`, `locks/` | yes, in the same repository                          |
-| `<name>/apis.md`, `known.json`, `report.md`                              | yes, if you want to share the state                  |
+| `<name>/apis.md`, `known.json`, `report.md`, `results.json`              | yes, if you want to share the state                  |
 | `<name>/work/`                                                           | no: packets, logs and queries. It is in `.gitignore` |
 
 This folder describes your internal systems. Never put it into a public repository.

@@ -5,8 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-31
+
+### Added
+
+- `results` reads the report of a build, JUnit XML or Serenity, and updates each case. Errors of an unready environment
+  are `BLOCKED` and not `FAILED`.
+- `cluster` checks the Helm chart, the Dockerfile and the pipeline scripts for mistakes that break or falsify tests only in
+  Kubernetes.
+- `messages` in a case describes the Kafka or RabbitMQ messages that the service must send, for templates that check them.
+- `report` names the build and the image, and shows cases that passed only on a developer machine.
+- The example has a Helm chart, a Dockerfile and a sketch of a Jenkinsfile.
+
 ### Changed
 
+- With `cluster` in `config.json`, a case is finished only when it passed in a build.
 - A setup guide in English and Vietnamese replaces "Getting started". The README shows the setup and the daily commands.
 
 ## [0.6.0] - 2026-12-30
@@ -62,7 +75,8 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/KienNT792/testferry/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/KienNT792/testferry/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/KienNT792/testferry/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/KienNT792/testferry/releases/tag/v0.4.0

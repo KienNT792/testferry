@@ -1,5 +1,5 @@
 'use strict';
-const { PLACEHOLDER, read, isFile, fail } = require('./util');
+const { read, isFile, fail } = require('./util');
 const { projectNames, CMD } = require('./paths');
 const { json, placeholders, Project } = require('./project');
 const { routineObject, stage } = require('./seed');
@@ -22,15 +22,13 @@ const stillSample = (pr) =>
   (pr.cfg.outputs || [])
     .filter((o) => !isFile(pr.k(o.template)) || /TESTFERRY-SAMPLE/.test(read(pr.k(o.template))))
     .map((o) => o.template);
-const canRun = (pr) =>
-  Boolean(pr.cfg.commands && pr.cfg.commands.test && pr.cfg.commands.test !== PLACEHOLDER);
 
 // The next step of one case, or null when it is finished.
 function caseStep(pr, n) {
   const st = stage(pr, n);
   const file = pr.rel(pr.caseFile(n));
   const s = pr.state(n);
-  if (st === 'passed' || (st === 'checked' && !canRun(pr))) return null;
+  if (st === 'passed' || st === 'waiting' || (st === 'checked' && !pr.canRun)) return null;
   const needs = (s.needs || []).filter((x) => !routineObject(pr.init, x));
   if (needs.length)
     return {
@@ -47,6 +45,36 @@ function caseStep(pr, n) {
       edit: file,
       run: pr.cmd(`build ${n}`),
       help: 'case',
+    };
+  const cluster = pr.k(`work/${n}.cluster.log`);
+  const result = pr.results().suites[n];
+  if (st === 'blocked')
+    return {
+      who: 'user',
+      what: `start the build again. In the last one a part of the stack was not reachable for ${n}`,
+      run: pr.cmd('results <folder>'),
+      read: isFile(cluster) ? pr.rel(cluster) : '',
+      why: 'The tests did not fail, they could not run. Do not change them.',
+      help: 'cluster',
+    };
+  if (st === 'partly run')
+    return {
+      who: 'agent',
+      what: `find out why the build left out cases of ${n}: ${Object.keys(result.cases)
+        .filter((id) => /skipped|not run/.test(result.cases[id].status))
+        .join(', ')}`,
+      read: pr.rel(pr.k('results.json')),
+      run: pr.cmd(`build ${n}`),
+      help: 'cluster',
+    };
+  if (st === 'failed' && result)
+    return {
+      who: 'agent',
+      what: `find out why ${n} fails in the build${result.build ? ` ${result.build}` : ''}`,
+      read: isFile(cluster) ? pr.rel(cluster) : pr.rel(pr.k('results.json')),
+      edit: file,
+      run: pr.cmd(`build ${n}${pr.canRun ? ' --run' : ''}`),
+      help: 'fail',
     };
   if (st === 'failed')
     return {
@@ -131,8 +159,9 @@ function projectStep(pr) {
     return isFile(pr.k('apis.md'))
       ? openStep(pr)
       : { who: 'agent', what: 'list the whole API of the service', run: pr.cmd('explore'), help: 'explore' };
-  const rank = { failed: 0, filled: 1, 'to fill': 2, checked: 3 };
-  for (const n of pr.names().sort((a, b) => rank[stage(pr, a)] - rank[stage(pr, b)])) {
+  const rank = { failed: 0, 'partly run': 1, filled: 2, 'to fill': 3, checked: 4, blocked: 5 };
+  const order = (n) => rank[stage(pr, n)] ?? 9;
+  for (const n of pr.names().sort((a, b) => order(a) - order(b))) {
     const c = caseStep(pr, n);
     if (c) return c;
   }
@@ -169,6 +198,15 @@ function projectStep(pr) {
       run: pr.cmd(`prep "${r.key}"`),
       help: 'case',
     };
+  const waiting = pr.names().filter((n) => stage(pr, n) === 'waiting');
+  if (waiting.length && !left.length)
+    return {
+      who: 'user',
+      what: `push the generated files and start a build. ${waiting.length} case files wait for its result`,
+      run: pr.cmd('results <folder of the report>'),
+      why: 'testferry does not deploy. Check the chart before: ' + pr.cmd('cluster'),
+      help: 'cluster',
+    };
   return left.length
     ? {
         who: 'user',
@@ -197,7 +235,7 @@ function showNext(pr, n, failed) {
   return print(
     s || {
       who: 'agent',
-      what: `${n} is finished${canRun(pr) ? '' : ' here, its test still has to run on the server'}. For another endpoint`,
+      what: `${n} is finished${pr.cfg.cluster ? ' here and waits for the next build' : pr.canRun ? '' : ' here, its test still has to run on the server'}. For another endpoint`,
       run: pr.cmd('next'),
     },
   );
@@ -250,4 +288,4 @@ const nextCommands = {
     return 0;
   },
 };
-module.exports = { nextCommands, showNext, print, openStep };
+module.exports = { nextCommands, showNext, print, openStep, projectStep };

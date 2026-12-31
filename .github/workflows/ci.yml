@@ -92,8 +92,36 @@ jobs:
           java-version: 17
           cache: maven
           cache-dependency-path: examples/orders-workspace/orders-component-test/pom.xml
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
       - run: mvn -B -q test-compile
         working-directory: examples/orders-workspace/orders-component-test
+      # Without a database the class cannot prepare its data, so a real Surefire report with errors comes out.
+      - name: Read the report of a real run
+        working-directory: examples/orders-workspace
+        run: |
+          (cd orders-component-test && mvn -B -q test -Dtest=OrderCreateTest) || true
+          node ../../bin/testferry.js results orders-component-test/target/surefire-reports --build ${{ github.run_number }} | tee result.txt || true
+          grep -q 'OrderCreate: 11 failed' result.txt
+
+  helm:
+    name: Render the Helm chart of the example
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: examples/orders-workspace/orders-component-test
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp -r stubs docker/init.sql helm/orders/files/
+      - run: helm lint --strict helm/orders
+      - run: helm template build-1 helm/orders > rendered.yaml
+      - name: The init schema and the stubs must arrive in the release
+        run: |
+          grep -q 'CREATE TABLE CUSTOMER_ORDER' rendered.yaml
+          grep -q '/price-api/prices/BIG' rendered.yaml
+          grep -q 'name: build-1-tests' rendered.yaml
 
   oracle:
     name: Run the generated SQL in Oracle

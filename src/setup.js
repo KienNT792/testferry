@@ -9,6 +9,7 @@ const { isTest, oldTests } = require('./old-tests');
 const { unfinished, listeners } = require('./shape');
 const { mcpServers } = require('./dbquery');
 const { guarded } = require('./guard');
+const { guessChart } = require('./repos');
 const { table, tableState, routineState, routineTables, stage } = require('./seed');
 
 const DEFAULT_CONFIG = {
@@ -148,6 +149,13 @@ const setupCommands = {
         line(false, e.message);
       }
     }
+    const chart = guessChart(pr.repo);
+    if (pr.cfg.cluster)
+      console.log(`ok    cluster: results come from a build. Check the chart with: ${pr.cmd('cluster')}`);
+    else if (chart)
+      console.log(
+        `note  Helm chart found. If the tests run in Kubernetes, add to ${pr.conf}: "cluster": { "chart": "${chart}" }`,
+      );
     const mcp = mcpServers(pr.cfg.dbMcp);
     console.log(
       mcp.length

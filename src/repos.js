@@ -88,6 +88,14 @@ function guessInit(repo) {
     .sort((a, b) => b.n - a.n);
   return l.length ? posix(path.relative(repo.dir, l[0].f)) : PLACEHOLDER;
 }
+// The Helm chart nearest to the root. Charts below "charts" are parts of another one.
+function guessChart(dir) {
+  const l = walk(dir, ['.yaml', '.yml'])
+    .map((f) => posix(path.relative(dir, f)))
+    .filter((f) => /(^|\/)Chart\.ya?ml$/.test(f) && !/(^|\/)charts\/[^/]+\/Chart/.test(f))
+    .sort((a, b) => a.split('/').length - b.split('/').length);
+  return l.length ? path.posix.dirname(l[0]) : '';
+}
 function guessTests(repo) {
   return (
     ['src/test/java', 'src/main/java'].find((d) =>
@@ -96,4 +104,4 @@ function guessTests(repo) {
   );
 }
 
-module.exports = { hasMarker, shortPath, words, classify, scan, guessInit, guessTests };
+module.exports = { hasMarker, shortPath, words, classify, scan, guessInit, guessTests, guessChart };

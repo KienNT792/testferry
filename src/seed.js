@@ -155,15 +155,19 @@ function stage(pr, n) {
   const t = read(pr.caseFile(n));
   const h = hash(t);
   const s = pr.state(n);
-  return placeholders(json(pr.caseFile(n))).length
-    ? 'to fill'
-    : s.passed === h
-      ? 'passed'
-      : s.failed === h
-        ? 'failed'
-        : s.checked === h
-          ? 'checked'
-          : 'filled';
+  if (placeholders(json(pr.caseFile(n))).length) return 'to fill';
+  // The result of a build counts more than a run on this machine.
+  const r = pr.results().suites[n];
+  if (r && r.hash === h) {
+    const has = (x) => Object.values(r.cases).some((c) => c.status === x);
+    if (has('failed')) return 'failed';
+    if (has('blocked')) return 'blocked';
+    return has('skipped') || has('not run') ? 'partly run' : 'passed';
+  }
+  if (s.failed === h) return 'failed';
+  if (s.passed === h) return pr.cfg.cluster ? 'waiting' : 'passed';
+  if (s.checked === h) return pr.cfg.cluster && !pr.canRun ? 'waiting' : 'checked';
+  return 'filled';
 }
 
 module.exports = {

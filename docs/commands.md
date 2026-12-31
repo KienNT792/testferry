@@ -9,13 +9,13 @@ for `node testferry/bin/testferry.js`.
 
 ## Navigate
 
-| Command                                     | Effect                                                                     |
-| ------------------------------------------- | -------------------------------------------------------------------------- |
-| `next [case]`                               | says who does the next step, and how                                       |
-| `status`                                    | lists all cases and their state                                            |
-| `changes [--check]`                         | lists new, changed, unfinished and removed endpoints                       |
-| `report`                                    | writes `report.md` with traceability, coverage, results and residual risks |
-| `guide case\|new\|db\|fail\|setup\|explore` | prints the instructions for one kind of step                               |
+| Command                                              | Effect                                                                     |
+| ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| `next [case]`                                        | says who does the next step, and how                                       |
+| `status`                                             | lists all cases and their state                                            |
+| `changes [--check]`                                  | lists new, changed, unfinished and removed endpoints                       |
+| `report`                                             | writes `report.md` with traceability, coverage, results and residual risks |
+| `guide case\|new\|db\|fail\|setup\|explore\|cluster` | prints the instructions for one kind of step                               |
 
 ## Workspace
 
@@ -34,21 +34,25 @@ for `node testferry/bin/testferry.js`.
 
 ## Work
 
-| Command                                                            | Effect                                                                   |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `explore [--openapi <file>]`                                       | lists the whole API with its tests, and places that may hide an endpoint |
-| `plan`                                                             | lists all endpoints, those with an old test first, smallest first        |
-| `prep "<METHOD /path>" [--name <case>] [--old <Test,Test#method>]` | writes the work packet and the case file                                 |
-| `dbquery <case> --where "<TABLE: condition; ...>"`                 | prints masked `SELECT` statements                                        |
-| `build <case> [--run] [--force]`                                   | generates the files and checks them                                      |
-| `run <case>`                                                       | compiles, then runs the test twice                                       |
-| `check [case]`                                                     | checks one case or all, without writing files                            |
-| `gen <case> [--compare] [--force]`                                 | generates the files only, or compares them with existing files           |
-| `schema audit`                                                     | compares the init schema with the database repository                    |
-| `schema show <name> [--db]`                                        | prints one object                                                        |
-| `schema add <name,name> [--write]`                                 | copies objects from the database repository to the init schema           |
+| Command                                                            | Effect                                                                                          |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `explore [--openapi <file>]`                                       | lists the whole API with its tests, and places that may hide an endpoint                        |
+| `plan`                                                             | lists all endpoints, those with an old test first, smallest first                               |
+| `prep "<METHOD /path>" [--name <case>] [--old <Test,Test#method>]` | writes the work packet and the case file                                                        |
+| `dbquery <case> --where "<TABLE: condition; ...>"`                 | prints masked `SELECT` statements                                                               |
+| `build <case> [--run] [--force]`                                   | generates the files and checks them                                                             |
+| `run <case>`                                                       | compiles, then runs the test twice                                                              |
+| `check [case]`                                                     | checks one case or all, without writing files                                                   |
+| `cluster`                                                          | checks the Helm chart, the Dockerfile and the pipeline scripts that run the tests in Kubernetes |
+| `results <folder> [--build <number>] [--image <tag>]`              | reads the result of a build: JUnit XML or a Serenity report                                     |
+| `gen <case> [--compare] [--force]`                                 | generates the files only, or compares them with existing files                                  |
+| `schema audit`                                                     | compares the init schema with the database repository                                           |
+| `schema show <name> [--db]`                                        | prints one object                                                                               |
+| `schema add <name,name> [--write]`                                 | copies objects from the database repository to the init schema                                  |
 
 `--force` overwrites files that were edited by hand. `prep` never overwrites a case file.
+
+`results` takes the build number from the variable `BUILD_NUMBER` when `--build` is missing.
 
 `guard [--strict]` is called by the hook, not by people. It reads the tool call from standard input.
 

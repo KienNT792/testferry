@@ -28,6 +28,7 @@ lies in JSON files that people can read and review.
 | `packet.js`, `prep.js`                    | work packet and case skeleton                                          |
 | `seed.js`, `template.js`                  | SQL statements, values for templates, rendering                        |
 | `build.js`, `check.js`, `schema.js`       | generate, check, run, init schema                                      |
+| `cluster.js`, `results.js`                | static checks of chart and pipeline, results of a build                |
 | `next.js`, `changes.js`, `report.js`      | navigation, change detection, report                                   |
 | `dbquery.js`, `guard.js`                  | masked queries, hook                                                   |
 | `workspace.js`, `setup.js`, `guides/*.md` | `init`, `scan`, `doctor`, `plan`, texts for the agent                  |
@@ -43,5 +44,6 @@ lies in JSON files that people can read and review.
 | `next` prints one step                        | an agent needs few instructions and cannot skip an approval                                         |
 | A person confirms each pair of repositories   | everything else depends on it, and similar names are easy to mix up                                 |
 | Approvals in a separate file                  | the diff shows who accepted a risk                                                                  |
+| No deployment by testferry                    | the pipeline already does it, and a developer tool should not need rights in a cluster              |
 | Unclear means blocked                         | an unknown option, an open value or an unreadable database call is an error, never a guess          |
 | Data outside the tool folder                  | an update cannot overwrite it, and it cannot get into this repository                               |

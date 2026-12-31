@@ -1,0 +1,27 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-tests
+  labels: {{- include "orders.labels" . | nindent 4 }}
+spec:
+  # A second attempt would run on data that the first one changed, and would hide the first result.
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: wait-for-app
+          image: {{ .Values.redis.image }}
+          command: [sh, -c, "until wget -q -O- http://{{ .Release.Name }}-app:8080/actuator/health; do sleep 3; done"]
+      containers:
+        - name: tests
+          image: {{ .Values.tests.image }}
+          env:
+            - name: SERVICE_URL
+              value: http://{{ .Release.Name }}-app:8080
+            - name: DB_URL
+              value: jdbc:oracle:thin:@{{ .Release.Name }}-oracle:1521/XEPDB1
+            - name: DB_USER
+              value: app
+            - name: DB_PASSWORD
+              value: app

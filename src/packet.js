@@ -158,6 +158,9 @@ function packet(pr, name, a, changed) {
   return { text: out.join('\n'), deps };
 }
 
+// "Kafka topic ${topics.created}, sent in X#y" -> "order-created"
+const messageTarget = (pr, text) =>
+  pr.java.text(text.replace(/^(Kafka topic|RabbitMQ)\s*/, '').replace(/,\s*sent in .*$/, '')).trim();
 // The first version of a case file. Every value that a person or an agent has to decide is "?".
 function skeleton(pr, name, a, firstId) {
   const e = a.endpoint;
@@ -195,6 +198,11 @@ function skeleton(pr, name, a, firstId) {
         status: 200,
         body: clone(a.shapes.stubs[k]),
       })),
+      // Only when the templates check them. Otherwise an expected message would be a false promise.
+      ...(a.trace.messaging.length &&
+        pr.checksMessages && {
+          messages: a.trace.messaging.map((m) => ({ to: messageTarget(pr, m), body: PLACEHOLDER })),
+        }),
     };
   };
   return {

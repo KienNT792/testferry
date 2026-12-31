@@ -1,0 +1,29 @@
+// A sketch of the pipeline. RELEASE is new for each build, so builds do not disturb each other.
+pipeline {
+  agent any
+  environment {
+    RELEASE = "orders-${BUILD_NUMBER}"
+  }
+  stages {
+    stage('Install') {
+      steps {
+        sh 'cp -r stubs docker/init.sql helm/orders/files/'
+        sh 'helm install $RELEASE helm/orders --set service.image=$SERVICE_IMAGE --set tests.image=$TESTS_IMAGE'
+      }
+    }
+    stage('Test') {
+      steps {
+        sh 'kubectl wait --for=condition=ready --timeout=15m pod -l job-name=$RELEASE-tests'
+        sh 'kubectl logs -f job/$RELEASE-tests > tests.log'
+        sh "sed -n '/^REPORT-BEGIN/,/^REPORT-END/p' tests.log | sed '1d;\$d' | base64 -d | tar xz"
+        junit 'target/surefire-reports/*.xml'
+        archiveArtifacts artifacts: 'target/surefire-reports/**'
+      }
+    }
+  }
+  post {
+    always {
+      sh 'helm uninstall $RELEASE'
+    }
+  }
+}

@@ -52,16 +52,17 @@ In a pair, `{{csv 0}}` and `{{csv 1}}` are the two statements. The second one is
 
 The folders of the repositories are not here but in `pairs.json`. See [Pairs](pairs.md).
 
-| Key in `config.json`                | Meaning                                                                                        |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `tests`, `initSchema`               | old tests and init schema, from the test repository                                            |
-| `firstId`                           | first case id                                                                                  |
-| `testClass`                         | name of the test class, for example `{{suite}}Test`                                            |
-| `csvDelimiter`, `csvUnevenRows`     | how `check` reads the generated CSV files                                                      |
-| `cleanedTables`                     | tables that a truncate procedure of your stack empties, or `["*"]`                             |
-| `commands.compile`, `commands.test` | shell commands, run in the test repository. An empty `test` means that the test runs elsewhere |
-| `sensitiveColumns`, `publicColumns` | regular expressions that change what `dbquery` masks                                           |
-| `dbSchema`, `dbMcp`                 | schema prefix and MCP server for `dbquery`                                                     |
+| Key in `config.json`                | Meaning                                                                                              |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `tests`, `initSchema`               | old tests and init schema, from the test repository                                                  |
+| `firstId`                           | first case id                                                                                        |
+| `testClass`                         | name of the test class, for example `{{suite}}Test`                                                  |
+| `csvDelimiter`, `csvUnevenRows`     | how `check` reads the generated CSV files                                                            |
+| `cleanedTables`                     | tables that a truncate procedure of your stack empties, or `["*"]`                                   |
+| `commands.compile`, `commands.test` | shell commands, run in the test repository. An empty `test` means that the test runs elsewhere       |
+| `sensitiveColumns`, `publicColumns` | regular expressions that change what `dbquery` masks                                                 |
+| `dbSchema`, `dbMcp`                 | schema prefix and MCP server for `dbquery`                                                           |
+| `cluster`                           | `{ "chart": "helm/orders" }` when the tests run in Kubernetes. See [Tests in Kubernetes](cluster.md) |
 
 The [example project](../examples/orders-workspace/testferry-projects/orders/templates) has templates for CSV data,
 WireMock stubs and a JUnit 5 class with REST Assured.

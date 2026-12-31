@@ -10,3 +10,5 @@ Never change the expected values. Look for the cause in this order:
 6. Wrong body: compare it with the old test. If data and stubs are right, it may be a real bug. Report it.
 
 Connection refused means that the local stack is not running. Ask the user to start it.
+
+If only the build fails and the test passes on this machine, compare the two: data that another test class left behind, the order of the classes, addresses, versions of the images. Use `guide cluster`.

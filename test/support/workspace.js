@@ -103,7 +103,7 @@ function repositories(t) {
 
 // The project is registered and has templates. The commands are replaced by a script that needs no Maven:
 // it fails in the second run when the file "leak" exists, and always when the file "broken" exists.
-function project(t, { approved = true } = {}) {
+function project(t, { approved = true, cluster = false } = {}) {
   const w = repositories(t);
   for (const f of ['config.json', 'templates']) copy(`testferry-projects/orders/${f}`, w.data(f));
   copy('testferry-projects/pairs.json', w.path('testferry-projects/pairs.json'));
@@ -121,6 +121,7 @@ if (fs.existsSync('broken') || (fs.existsSync('leak') && runs % 2 === 1)) {
 `,
   );
   w.edit('config.json', (c) => {
+    if (!cluster) delete c.cluster;
     c.commands = {
       compile: `"${process.execPath}" -e "0"`,
       test: `"${process.execPath}" fake-maven.js {{testClass}}`,
@@ -139,8 +140,8 @@ function filled(t, options) {
 }
 
 // The missing schema objects are added and the files are generated.
-function built(t) {
-  const w = filled(t);
+function built(t, options) {
+  const w = filled(t, options);
   for (const args of [
     ['schema', 'add', 'FEE_RULE,PKG_FEE.CALC_FEE', '--write'],
     ['build', 'OrderCreate'],
