@@ -125,16 +125,31 @@ function setupStep(pr) {
       help: 'setup',
     };
   const t = stillSample(pr);
-  const open = placeholders(pr.cfg);
-  if (t.length || open.length)
+  if (t.length)
     return {
       who: 'agent',
-      what: `write the templates${open.length ? ` and set ${open.join(', ')}` : ''}`,
-      edit: [...t.map((x) => pr.rel(pr.k(x))), ...(open.length ? [pr.conf] : [])].join(', '),
+      what: 'write the base class, the templates and the settings of the new tests',
+      run: pr.cmd('kit'),
+      help: 'setup',
+      why: 'If the repository has converted tests with a style of their own, write templates for that style instead.',
+    };
+  const open = placeholders(pr.cfg);
+  if (open.length)
+    return {
+      who: 'agent',
+      what: `set ${open.join(', ')}`,
+      edit: pr.conf,
       run: pr.cmd('doctor'),
       help: 'setup',
     };
   if (pr.approvals().templates) return null;
+  if (require('./kit').usesKit(pr))
+    return {
+      who: 'user',
+      what: 'approve the templates. They come from the kit of testferry',
+      edit: pr.rel(pr.k('approvals.json')),
+      why: 'Look at the generated files of the first case, then set "templates": true.',
+    };
   const f = pr.k('work/compare.json');
   if (!isFile(f))
     return {

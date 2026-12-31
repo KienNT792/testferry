@@ -198,4 +198,4 @@ function flat(file, text) {
   return out;
 }
 
-module.exports = { Library, FRAMEWORK, flat };
+module.exports = { Library, FRAMEWORK, mavenRoots, flat };

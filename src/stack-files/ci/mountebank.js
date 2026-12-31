@@ -22,4 +22,8 @@ for (const f of files(dir)) {
   }
 }
 if (!ports.size) ports.set(Number(defaultPort), { protocol: 'http', port: Number(defaultPort), stubs: [] });
+// Without this, Mountebank answers 200 with an empty body when no stub fits, and a missing stub stays unnoticed.
+for (const p of ports.values())
+  if (p.protocol === 'http' && !p.defaultResponse)
+    p.defaultResponse = { statusCode: 404, headers: { 'Content-Type': 'text/plain' }, body: 'No stub fits this request' };
 console.log(JSON.stringify({ imposters: [...ports.values()] }, null, 2));

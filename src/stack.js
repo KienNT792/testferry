@@ -1,12 +1,13 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { PLACEHOLDER, posix, read, isFile, uniq, fail, write, walk } = require('./util');
+const { PLACEHOLDER, posix, read, isFile, fail, write, walk } = require('./util');
 const { WS, CMD } = require('./paths');
 const { json, hash } = require('./project');
 const { trace } = require('./trace');
 const { repeat, terminal } = require('./pair');
 const { otherDatabases } = require('./datasources');
+const { missingClasses } = require('./templates');
 const { folderTree, openTree, inspectTree, protectedBranch } = require('./reference');
 
 // Sets up a component test repository that has no Helm chart and no pipeline yet. A reference, for example a pull
@@ -172,6 +173,9 @@ const stubFolder = (pr) => {
   return o ? path.posix.dirname(`${o.path.split('{{')[0]}x`).replace(/^\.$/, '') : '';
 };
 const testCommand = (pr) => {
+  // Only the new tests: the old ones still call a shared environment.
+  const kit = isFile(pr.k('kit.json')) && json(pr.k('kit.json')).package;
+  if (kit && isFile(pr.p('pom.xml'))) return `mvn -B test '-Dtest=**/${kit.split('.').pop()}/*Test'`;
   if (!isFile(pr.p('pom.xml'))) return isFile(pr.p('gradlew')) ? 'sh gradlew test' : '';
   return /failsafe|serenity/.test(read(pr.p('pom.xml'))) ? 'mvn -B verify' : 'mvn -B test';
 };
@@ -280,10 +284,16 @@ function needs(pr) {
   }
   return out;
 }
-function proposeParts(need, ref, here) {
+// The kind of stub files that the templates of the kit write.
+const kitStubs = (pr) => {
+  const f = pr.k('templates/stub.json.tpl');
+  if (!isFile(f) || /TESTFERRY-SAMPLE/.test(read(f))) return '';
+  return /"predicates"/.test(read(f)) ? 'mountebank' : /"urlPath/.test(read(f)) ? 'wiremock' : '';
+};
+function proposeParts(need, ref, here, kit) {
   const seen = (k) => Boolean((ref && ref.at[k]) || here.at[k]);
   const part = (k) => (need[k] ? true : seen(k) ? PLACEHOLDER : false);
-  const tool = TOOLS.find((t) => ref && ref.at[t]) || TOOLS.find((t) => here.at[t]);
+  const tool = kit || TOOLS.find((t) => ref && ref.at[t]) || TOOLS.find((t) => here.at[t]);
   return {
     database: part('database'),
     stubs: tool || (need.stubs ? PLACEHOLDER : false),
@@ -375,32 +385,6 @@ const known = (key, s) => {
     return { key, rule: 'text', optional: 'x' };
   return FIELDS.find((f) => f.key === key);
 };
-
-// Classes that the approved templates use, but that this branch does not have.
-function missingClasses(pr) {
-  const out = new Set();
-  for (const o of pr.cfg.outputs || []) {
-    const f = pr.k(o.template);
-    if (!isFile(f) || !/\.java/.test(o.template)) continue;
-    const text = read(f);
-    const imports = new Map(
-      [...text.matchAll(/^\s*import\s+(?:static\s+)?([a-z][\w.]*?)\.([A-Z]\w*)/gm)].map((m) => [m[2], m[1]]),
-    );
-    const roots = uniq(
-      [
-        (/^\s*package\s+([\w.]+)/m.exec(text) || [])[1],
-        ...pr.tests.types.map((t) => (/^\s*package\s+([\w.]+)/m.exec(t.code) || [])[1]),
-      ]
-        .filter(Boolean)
-        .map((p) => p.split('.').slice(0, 2).join('.')),
-    );
-    const own = (name) =>
-      !imports.has(name) || roots.some((r) => `${imports.get(name)}.`.startsWith(`${r}.`));
-    const used = [...imports.keys(), ...[...text.matchAll(/\bextends\s+([A-Z]\w*)/g)].map((m) => m[1])];
-    for (const n of used) if (own(n) && !pr.tests.byName.has(n)) out.add(n);
-  }
-  return [...out];
-}
 
 function show(pr, s) {
   const row = (state, name, text) => console.log(`${state.padEnd(7)} ${name.padEnd(12)} ${text}`.trimEnd());
@@ -590,6 +574,10 @@ function generated(pr, s, names = false) {
     scripts,
     baseImage: s.tests.baseImage,
     command: s.tests.command,
+    report:
+      isFile(pr.p('pom.xml')) && /serenity-maven-plugin/.test(read(pr.p('pom.xml')))
+        ? 'mvn -B -q serenity:aggregate || echo "no Serenity report"'
+        : ': # no report plugin in pom.xml',
     mount: maven ? '--mount=type=secret,id=maven,target=/root/.m2/settings.xml ' : '',
     prepare: maven
       ? 'mvn -B -q test -Dtest=NoSuchTest -DfailIfNoTests=false -Dsurefire.failIfNoSpecifiedTests=false'
@@ -648,7 +636,7 @@ const actions = {
           scripts: 'ci',
           jenkinsfile: free('Jenkinsfile'),
         },
-        parts: proposeParts(need, ref, here),
+        parts: proposeParts(need, ref, here, kitStubs(pr)),
         cluster: {},
         service: {},
         tests: {},
@@ -687,9 +675,6 @@ const actions = {
         notes.push(
           `the chart of the reference also has: ${ref.extra.join(', ')}. testferry does not write these`,
         );
-      const deps = ref.dependencies.filter((d) => !here.dependencies.includes(d));
-      if (deps.length)
-        notes.push(`the build file of the reference also has: ${deps.join(', ')}. Add what the tests need`);
       for (const n of notes) console.log(`WARN    ${n}`);
     }
     for (const kind of otherDatabases(pr.java).kinds) {
@@ -702,12 +687,11 @@ const actions = {
       console.log(
         `WARN    there is no init schema for the temporary database yet. RUN ${pr.cmd('schema pull')}`,
       );
-    for (const n of missingClasses(pr)) {
-      const f = ref && ref.javaClass(n);
+    const lost = missingClasses(pr);
+    if (lost.length)
       console.log(
-        `WARN    the templates use the class ${n}, but this branch has no such class${f ? ` (reference: ${f})` : ''}`,
+        `WARN    the templates use ${lost.join(', ')}, which this branch does not have. testferry can write its own classes and templates. RUN ${pr.cmd('kit')}`,
       );
-    }
     next(pr, s);
   },
   async fill(pr, args, opt, ask) {

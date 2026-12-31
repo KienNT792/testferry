@@ -82,6 +82,7 @@ function renderNodes(nodes, stack, name) {
                     ? Object.assign({}, x)
                     : {}),
                 '@index': i + 1,
+                '@first': i === 0,
                 '@last': i === v.length - 1,
               },
               self: x,

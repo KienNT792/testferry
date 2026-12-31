@@ -89,20 +89,12 @@ function inspectTree(tree) {
     .flatMap((x) => x.lines.join('\n').split(/^---\s*$/m))
     .filter((d) => /^\s*kind:\s*Job\b/m.test(d))
     .flatMap((d) => [...d.matchAll(/^\s*-\s*name:\s*["']?([A-Z][A-Z\d_]*)["']?\s*$/gm)].map((m) => m[1]));
-  const dependencies = setup
-    .filter((x) => /(^|\/)pom\.xml$/.test(x.f))
-    .flatMap((x) => [...x.lines.join('\n').matchAll(/<(dependency|plugin)>([\s\S]*?)<\/\1>/g)])
-    .map((m) => (/<artifactId>\s*([^<\s]+)/.exec(m[2]) || [])[1])
-    .filter(Boolean);
   return {
     name: tree.name,
     chart,
     at,
     extra: kinds.filter((k) => !COMMON.includes(k)),
     env: uniq(env),
-    dependencies: uniq(dependencies),
-    // Where a Java class is, by its simple name.
-    javaClass: (n) => tree.list.find((f) => f.endsWith(`/${n}.java`)) || '',
     has: (f) => tree.list.includes(f),
   };
 }

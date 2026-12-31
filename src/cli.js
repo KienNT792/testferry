@@ -21,6 +21,7 @@ const COMMANDS = {
   ...require('./results').resultCommands,
   ...require('./cluster').clusterCommands,
   ...require('./stack').stackCommands,
+  ...require('./kit').kitCommands,
   ...require('./update').updateCommands,
   ...require('./report').reportCommands,
 };
@@ -47,6 +48,7 @@ const OPTIONS = {
   run: [],
   cluster: [],
   stack: ['like=', 'force'],
+  kit: ['write', 'templates', 'force'],
   results: ['build=', 'image='],
   report: [],
   schema: ['db', 'write', 'replace', 'force'],
@@ -78,6 +80,8 @@ Workspace
        [--yes] [--like <project>]
   pair remove <name>           forget a pair
   doctor                       check the setup of a project
+  kit [--write] [--templates]  write base class, templates and Serenity settings, and add missing libraries
+                               to pom.xml. --templates also replaces templates that somebody wrote
   stack [--like <branch>]      plan the Helm chart, Dockerfile, scripts and Jenkinsfile that are missing.
                                A branch or folder that has them already shows which parts are needed
   stack fill                   enter the open values. Only a person knows them

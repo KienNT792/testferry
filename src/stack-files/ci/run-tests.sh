@@ -2,6 +2,8 @@
 # Runs in the container of the tests.
 @command@
 code=$?
+# The report comes from the results, also when a test failed.
+@report@
 echo "$code" >/tmp/tests.exit
 # test.sh copies the report and then creates this file. Without it the pod ends after five minutes.
 i=0

@@ -103,6 +103,18 @@ function context(pr, spec) {
   if (pr.cfg.testClass) ctx.testClass = render(pr.cfg.testClass, ctx, 'testClass');
   return ctx;
 }
+// A stub with its path and its query apart. The query may stand in the path or in "query".
+function stubOf(x) {
+  const [urlPath, text = ''] = String(x.path || '').split('?');
+  const query = { ...Object.fromEntries(new URLSearchParams(text)), ...(x.query || {}) };
+  const names = Object.keys(query);
+  return {
+    ...x,
+    urlPath,
+    query: names.length ? query : undefined,
+    queryList: names.map((name) => ({ name, value: String(query[name]) })),
+  };
+}
 function outputs(pr, spec) {
   const ctx = context(pr, spec);
   const out = [];
@@ -111,7 +123,9 @@ function outputs(pr, spec) {
     const add = (c) => out.push({ file: render(o.path, c, o.path), text: render(tpl, c, o.template) });
     if (o.per === 'case') ctx.cases.forEach((c) => add([ctx, c]));
     else if (o.per === 'stub')
-      ctx.cases.forEach((c) => c.stubs.forEach((x, i) => add([ctx, c, { ...x, stub: x, stubIndex: i + 1 }])));
+      ctx.cases.forEach((c) =>
+        c.stubs.forEach((x, i) => add([ctx, c, { ...x, stub: stubOf(x), stubIndex: i + 1 }])),
+      );
     else add([ctx]);
   }
   const dup = out.map((o) => o.file).filter((f, i, a) => a.indexOf(f) !== i);

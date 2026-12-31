@@ -107,6 +107,8 @@ jobs:
           node-version: 22
       - run: mvn -B -q test-compile
         working-directory: examples/orders-workspace/orders-component-test
+      - name: Compile and check the classes of the kit
+        run: scripts/kit-check.sh "$RUNNER_TEMP"
       # Without a database the class cannot prepare its data, so a real Surefire report with errors comes out.
       - name: Read the report of a real run
         working-directory: examples/orders-workspace
