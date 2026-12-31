@@ -5,17 +5,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [0.11.0] - 2026-12-31
-
-### Added
-
-- `stack code` brings the Java part of a setup from a reference: the classes that the templates need, settings such as
-  `serenity.conf`, and the changes of `pom.xml`. It edits the existing `pom.xml` and keeps what this branch changed.
-
-### Fixed
-
-- `stack` no longer reports a class as missing when it comes from a library.
-
 ## [0.10.0] - 2026-12-31
 
 ### Added
@@ -190,8 +179,7 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.11.0...HEAD
-[0.11.0]: https://github.com/KienNT792/testferry/compare/v0.10.0...v0.11.0
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.10.0...HEAD
 [0.10.0]: https://github.com/KienNT792/testferry/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/KienNT792/testferry/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/KienNT792/testferry/compare/v0.9.0...v0.9.1

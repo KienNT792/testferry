@@ -40,38 +40,37 @@ npm run verify              # everything that has to pass before a commit
 Each test names the requirements it checks. `npm run trace` fails when a requirement has no test or when a test names
 an unknown requirement.
 
-| Id     | Requirement                                                                                                     | Risk   |
-| ------ | --------------------------------------------------------------------------------------------------------------- | ------ |
-| REQ-01 | Finds the workspace and its repositories and registers projects                                                 | low    |
-| REQ-02 | Finds endpoints with their tables, routines, downstream calls, caches and messages                              | high   |
-| REQ-03 | Compares the init schema with the database repository and copies missing objects                                | medium |
-| REQ-04 | Writes a packet and a case file, and never overwrites a case file                                               | medium |
-| REQ-05 | Derives test conditions and reports those that are not covered                                                  | medium |
-| REQ-06 | Loses no assertion of an old test                                                                               | high   |
-| REQ-07 | Writes valid INSERT and DELETE statements in the right order                                                    | high   |
-| REQ-08 | Renders templates, escapes values and reports mistakes in a template                                            | medium |
-| REQ-09 | Finds mistakes in a case file before the test runs                                                              | high   |
-| REQ-10 | Writes the same files for the same input and protects edits made by hand                                        | medium |
-| REQ-11 | Runs a checked test twice and finds data that is left over                                                      | medium |
-| REQ-12 | Stops until a person approves templates, fakes, lost assertions and observed values                             | high   |
-| REQ-13 | Names the next step and who does it                                                                             | medium |
-| REQ-14 | Finds new, changed, unfinished and removed endpoints                                                            | medium |
-| REQ-15 | Prints only reading, masked and limited queries, and only for approved tables                                   | high   |
-| REQ-16 | Blocks writing and unreadable calls to a database MCP server                                                    | high   |
-| REQ-17 | Prints no secrets and stores none in logs                                                                       | high   |
-| REQ-18 | Rejects wrong use with a clear message and exit code 2                                                          | low    |
-| REQ-19 | Reports traceability, coverage, results and residual risks                                                      | medium |
-| REQ-20 | Runs on Windows and Linux without other packages                                                                | high   |
-| REQ-21 | Pairs service and test repositories, and uses no pair before a person confirmed it                              | high   |
-| REQ-22 | Lists the whole HTTP API and names every place that may hide an endpoint                                        | high   |
-| REQ-23 | Reads the result of a build for each case, and tells failed tests from an unready environment                   | high   |
-| REQ-24 | Finds mistakes in charts and scripts that break or falsify tests only in the cluster                            | medium |
-| REQ-25 | Expects messages only when something checks them                                                                | medium |
-| REQ-26 | Plans and writes a missing Kubernetes setup without copying values or replacing foreign files                   | high   |
-| REQ-27 | Puts a download into the repository of a company, loses no change there, and reloads the skill                  | high   |
-| REQ-28 | Takes needed tables and routines with their dependencies from a shared database, reads structure only           | high   |
-| REQ-29 | Finds the endpoint and all checks of old tests that use helper classes and libraries                            | high   |
-| REQ-30 | Brings the classes, settings and pom.xml changes that the templates need, and replaces no change of this branch | high   |
+| Id     | Requirement                                                                                           | Risk   |
+| ------ | ----------------------------------------------------------------------------------------------------- | ------ |
+| REQ-01 | Finds the workspace and its repositories and registers projects                                       | low    |
+| REQ-02 | Finds endpoints with their tables, routines, downstream calls, caches and messages                    | high   |
+| REQ-03 | Compares the init schema with the database repository and copies missing objects                      | medium |
+| REQ-04 | Writes a packet and a case file, and never overwrites a case file                                     | medium |
+| REQ-05 | Derives test conditions and reports those that are not covered                                        | medium |
+| REQ-06 | Loses no assertion of an old test                                                                     | high   |
+| REQ-07 | Writes valid INSERT and DELETE statements in the right order                                          | high   |
+| REQ-08 | Renders templates, escapes values and reports mistakes in a template                                  | medium |
+| REQ-09 | Finds mistakes in a case file before the test runs                                                    | high   |
+| REQ-10 | Writes the same files for the same input and protects edits made by hand                              | medium |
+| REQ-11 | Runs a checked test twice and finds data that is left over                                            | medium |
+| REQ-12 | Stops until a person approves templates, fakes, lost assertions and observed values                   | high   |
+| REQ-13 | Names the next step and who does it                                                                   | medium |
+| REQ-14 | Finds new, changed, unfinished and removed endpoints                                                  | medium |
+| REQ-15 | Prints only reading, masked and limited queries, and only for approved tables                         | high   |
+| REQ-16 | Blocks writing and unreadable calls to a database MCP server                                          | high   |
+| REQ-17 | Prints no secrets and stores none in logs                                                             | high   |
+| REQ-18 | Rejects wrong use with a clear message and exit code 2                                                | low    |
+| REQ-19 | Reports traceability, coverage, results and residual risks                                            | medium |
+| REQ-20 | Runs on Windows and Linux without other packages                                                      | high   |
+| REQ-21 | Pairs service and test repositories, and uses no pair before a person confirmed it                    | high   |
+| REQ-22 | Lists the whole HTTP API and names every place that may hide an endpoint                              | high   |
+| REQ-23 | Reads the result of a build for each case, and tells failed tests from an unready environment         | high   |
+| REQ-24 | Finds mistakes in charts and scripts that break or falsify tests only in the cluster                  | medium |
+| REQ-25 | Expects messages only when something checks them                                                      | medium |
+| REQ-26 | Plans and writes a missing Kubernetes setup without copying values or replacing foreign files         | high   |
+| REQ-27 | Puts a download into the repository of a company, loses no change there, and reloads the skill        | high   |
+| REQ-28 | Takes needed tables and routines with their dependencies from a shared database, reads structure only | high   |
+| REQ-29 | Finds the endpoint and all checks of old tests that use helper classes and libraries                  | high   |
 
 The CI job `oracle` copies an invented schema through an MCP server, loads the files into an empty schema, copies that one
 too, and compares both results.

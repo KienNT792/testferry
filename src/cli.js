@@ -46,7 +46,7 @@ const OPTIONS = {
   check: [],
   run: [],
   cluster: [],
-  stack: ['like=', 'write', 'force'],
+  stack: ['like=', 'force'],
   results: ['build=', 'image='],
   report: [],
   schema: ['db', 'write', 'replace', 'force'],
@@ -80,8 +80,6 @@ Workspace
   doctor                       check the setup of a project
   stack [--like <branch>]      plan the Helm chart, Dockerfile, scripts and Jenkinsfile that are missing.
                                A branch or folder that has them already shows which parts are needed
-  stack code [--like <branch>] the classes, Serenity settings and pom.xml changes that the templates need.
-       [--write]               Takes them from the reference and edits the existing pom.xml
   stack fill                   enter the open values. Only a person knows them
   stack set <name>=<value>     enter values without questions
   stack write [--force]        write the files into the component test repository

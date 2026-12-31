@@ -34,7 +34,6 @@ for `node testferry/bin/testferry.js`.
 | `pair confirm [name] [--yes] [--like <project>]`                                        | shows the evidence and asks for confirmation. `--like` copies the setup of another project              |
 | `pair remove <name>`                                                                    | forgets a pair                                                                                          |
 | `stack [--like <branch or folder>]`                                                     | plans the missing Helm chart, Dockerfile, scripts and Jenkinsfile, see [Setup for Kubernetes](stack.md) |
-| `stack code [--like <branch or folder>] [--write]`                                      | brings the classes, settings and `pom.xml` changes that the templates need                              |
 | `stack fill`, `stack set <name>=<value>`                                                | enter the open values                                                                                   |
 | `stack write [--force]`                                                                 | writes the files into the component test repository                                                     |
 | `doctor`                                                                                | checks paths, templates, commands and MCP settings                                                      |
