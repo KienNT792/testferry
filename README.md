@@ -76,7 +76,8 @@ workspace/
 | 5. Get the templates     | `kit`, `doctor`        | base class, templates and libraries for the new tests         |
 | 6. Prove the templates   | `gen <case> --compare` | the output equals a test that your team wrote. You approve it |
 
-Every command starts with `node testferry/bin/testferry.js`. The [setup guide](docs/setup-guide.md) explains each step with
+Start with `node testferry/bin/testferry.js init`. It writes the short command `tf` into the workspace, so after that it is
+`tf pair`, `tf next` and so on (`./tf` in bash). The [setup guide](docs/setup-guide.md) explains each step with
 examples and has a list of common problems. Steps 4 to 6 need real work only for the first service. The next one can take
 over the result.
 

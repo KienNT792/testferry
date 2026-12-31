@@ -5,9 +5,9 @@ database, a comparison of JSON, templates, settings for the report and a few lib
 none of this exists. `kit` writes it, so that nobody has to build it by hand or take it from another branch.
 
 ```sh
-node testferry/bin/testferry.js kit                       # shows what would change
-node testferry/bin/testferry.js kit --write               # writes it
-node testferry/bin/testferry.js kit --templates --write   # also replaces templates that you have already
+tf kit                       # shows what would change
+tf kit --write               # writes it
+tf kit --templates --write   # also replaces templates that you have already
 ```
 
 If your team has a style of its own for the new tests, do not use the kit. [Write templates](templates.md) for that style.

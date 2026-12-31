@@ -32,7 +32,7 @@ report shows it as `PASSED LOCALLY`.
 ## Before a build
 
 ```sh
-node testferry/bin/testferry.js cluster
+tf cluster
 ```
 
 It looks for mistakes that do not show up on a developer machine:
@@ -64,7 +64,7 @@ Hosts with a special name can be added as regular expressions:
 Unpack the report that the pipeline saved, and name the folder:
 
 ```sh
-node testferry/bin/testferry.js results downloads/serenity --build 128 --image orders-service:1.4.0
+tf results downloads/serenity --build 128 --image orders-service:1.4.0
 ```
 
 ```text
@@ -93,7 +93,7 @@ build and the image.
 In a pipeline, the command returns 1 when a case failed, was blocked or did not run:
 
 ```sh
-node testferry/bin/testferry.js results target/site/serenity -p orders
+tf results target/site/serenity -p orders
 ```
 
 ## Check messages

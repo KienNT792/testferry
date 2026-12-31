@@ -52,6 +52,7 @@ node testferry/bin/testferry.js init
 ```
 
 ```text
+write   /work/workspace/tf
 write   /work/workspace/.kiro/skills/testferry/SKILL.md
 Workspace: /work/workspace
 ```
@@ -59,19 +60,22 @@ Workspace: /work/workspace
 **Check the line `Workspace`.** If it is the wrong folder, set the variable `TESTFERRY_WORKSPACE` to the right one and
 run `init` again. `init` also teaches the Kiro agent how to use testferry.
 
-Shorter commands for one terminal session:
+`init` also writes the short command `tf` into the workspace. Use it in the workspace folder from now on:
 
-| Terminal   | Command                                                 | Then use  |
-| ---------- | ------------------------------------------------------- | --------- |
-| `cmd`      | `doskey tf=node testferry\bin\testferry.js $*`          | `tf next` |
-| PowerShell | `function tf { node testferry\bin\testferry.js @args }` | `tf next` |
-| bash       | `alias tf='node testferry/bin/testferry.js'`            | `tf next` |
+| Terminal                       | Command     |
+| ------------------------------ | ----------- |
+| Windows command prompt (`cmd`) | `tf next`   |
+| PowerShell                     | `.\tf next` |
+| bash, also Git Bash on Windows | `./tf next` |
+
+In another folder, write the path in front, for example `..\tf next`. If Kiro asks before each command, trust `tf *` instead
+of the long form.
 
 ## 2. Pair the repositories
 
 ```sh
-node testferry/bin/testferry.js pair
-node testferry/bin/testferry.js pair add
+tf pair
+tf pair add
 ```
 
 `pair` suggests which service and which test repository belong together. `pair add` asks for the folders and a name, and
@@ -94,7 +98,7 @@ Confirming creates the folder `testferry-projects/orders`. See [Pairs](pairs.md)
 ## 3. List the API
 
 ```sh
-node testferry/bin/testferry.js explore
+tf explore
 ```
 
 ```text
@@ -161,8 +165,8 @@ a build. See [Tests in Kubernetes](cluster.md). No chart in the repository yet? 
 your `pom.xml` and replaces nothing:
 
 ```sh
-node testferry/bin/testferry.js kit
-node testferry/bin/testferry.js kit --write
+tf kit
+tf kit --write
 ```
 
 Compile, look at `git diff`, approve the templates as in step 6, and skip the rest of steps 5 and 6. Details: [Kit](kit.md).
@@ -226,7 +230,7 @@ Rules that save time:
 All values and the syntax are in [Templates](templates.md). Then check:
 
 ```sh
-node testferry/bin/testferry.js doctor
+tf doctor
 ```
 
 Repeat until there is no `ERROR`.
@@ -236,7 +240,7 @@ Repeat until there is no `ERROR`.
 Let testferry write the model test and compare it with the original:
 
 ```sh
-node testferry/bin/testferry.js prep "POST /api/v1/orders" --name OrderCreate
+tf prep "POST /api/v1/orders" --name OrderCreate
 ```
 
 1. Choose `--name` so that the paths in `outputs` lead to the files of the model test.
@@ -244,7 +248,7 @@ node testferry/bin/testferry.js prep "POST /api/v1/orders" --name OrderCreate
 3. Compare. This writes nothing:
 
 ```sh
-node testferry/bin/testferry.js gen OrderCreate --compare
+tf gen OrderCreate --compare
 ```
 
 ```text
@@ -279,7 +283,7 @@ testferry should manage this test from now on, or delete the case file if the mo
 Only needed when the agent has an MCP server for a shared database:
 
 ```sh
-node testferry/bin/testferry.js init --guard
+tf init --guard
 ```
 
 This blocks writing calls of the agent. If the server has an unusual name, add `--mcp <name>`. Restart the Kiro session
@@ -295,7 +299,7 @@ Ask the agent in Kiro:
 Or follow the steps yourself:
 
 ```sh
-node testferry/bin/testferry.js next
+tf next
 ```
 
 | Output       | What you do                                                      |
@@ -314,8 +318,8 @@ The setup is complete when:
 ## The next service
 
 ```sh
-node testferry/bin/testferry.js pair add payment --service services/shop/payment-service --tests component-tests/shop/payment-ct
-node testferry/bin/testferry.js pair confirm payment --like orders
+tf pair add payment --service services/shop/payment-service --tests component-tests/shop/payment-ct
+tf pair confirm payment --like orders
 ```
 
 `--like` copies the templates and settings. Check the output paths and the package name in the templates, then continue

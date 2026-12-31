@@ -15,7 +15,7 @@ the old request.
 ## Masked queries
 
 ```sh
-node testferry/bin/testferry.js dbquery OrderGet --where "CUSTOMER_ORDER: ID = 5"
+tf dbquery OrderGet --where "CUSTOMER_ORDER: ID = 5"
 ```
 
 - It prints only `SELECT` statements, with at most 5 rows per table.
@@ -40,8 +40,8 @@ The database container of the tests needs the tables and procedures that the ser
 not have them yet, take them from the shared database:
 
 ```sh
-node testferry/bin/testferry.js schema pull            # find out what is needed
-node testferry/bin/testferry.js schema pull --write    # write the files
+tf schema pull            # find out what is needed
+tf schema pull --write    # write the files
 ```
 
 testferry starts from the tables, routines and sequences in the code of the service. Then it follows what they need to
@@ -127,7 +127,7 @@ It looks for the one tool of the server that reads and has an argument such as `
 ## Hook against writing
 
 ```sh
-node testferry/bin/testferry.js init --guard
+tf init --guard
 ```
 
 This installs a Kiro hook in front of the database MCP server. It blocks calls that write, lock or run code, and calls

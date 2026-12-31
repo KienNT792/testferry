@@ -1,8 +1,10 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { texts } = require('../../src/shortcut');
 const { repositories, project, readText, writeJson } = require('../support/workspace');
 
 test('[REQ-01] lists the repositories of the workspace', (t) => {
@@ -26,6 +28,56 @@ test('[REQ-13] writes the instructions for the agent', (t) => {
   assert.ok(fs.existsSync(path.join(w.home, '.kiro/skills/testferry/SKILL.md')));
   assert.match(w.run('guide', 'case').out, /shared\.seed/);
   assert.match(w.run('guide', 'x').out, /Topics: case, new, db, fail, setup/);
+});
+
+test('[REQ-13] writes a short command that is used in all hints', (t) => {
+  const w = repositories(t);
+  const windows = process.platform === 'win32';
+  const tf = windows ? '(\\./)?tf' : '\\./tf';
+  assert.match(w.run('init').out, new RegExp(`Run: ${tf} pair`));
+  assert.match(
+    readText(w.path('.kiro/skills/testferry/SKILL.md')),
+    new RegExp(`\`${windows ? '' : './'}tf next`),
+  );
+  assert.match(w.run('pair').out, new RegExp(`RUN +${tf} pair add`));
+  const run = (cwd, ...args) => {
+    const env = { ...process.env, TESTFERRY_WORKSPACE: '', HOME: w.home, USERPROFILE: w.home };
+    const command = path.relative(cwd, w.path('tf')) || 'tf';
+    const r = windows
+      ? spawnSync('cmd', ['/d', '/s', '/c', `"${command} ${args.join(' ')}"`], {
+          cwd,
+          env,
+          encoding: 'utf8',
+          windowsVerbatimArguments: true,
+        })
+      : spawnSync(`./${command}`, args, { cwd, env, encoding: 'utf8' });
+    return { code: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+  assert.match(run(w.dir, 'scan').out, /orders-service/);
+  assert.match(run(w.path('orders-service'), 'scan').out, /orders-service/);
+  assert.equal(run(w.dir, 'unknown').code, 2);
+
+  // A command that somebody wrote by hand stays, and one that leads to another place is replaced.
+  const f = w.path(windows ? 'tf.cmd' : 'tf');
+  const written = readText(f);
+  const own = `# mine\n${written}`;
+  fs.writeFileSync(f, own);
+  assert.doesNotMatch(w.run('reload').out, /[\\/]tf(\.cmd)?$/m);
+  assert.equal(readText(f), own);
+  fs.writeFileSync(f, 'node old/place/bin/testferry.js');
+  assert.match(w.run('reload').out, /write +.*[\\/]tf(\.cmd)?$/m);
+  assert.equal(readText(f), written);
+  // Another program of the same name is not touched, and the hints use the long command.
+  fs.writeFileSync(f, 'terraform');
+  assert.match(w.run('init').out, /WARN .*is not from testferry[\s\S]*Run: node .*testferry\.js"? pair/);
+  assert.equal(readText(f), 'terraform');
+});
+
+test('[REQ-13] writes both forms of the short command', () => {
+  const { cmd, sh } = texts('/w/my tools/100%/testferry/bin/testferry.js', '/w');
+  assert.equal(cmd, '@node "%~dp0my tools\\100%%\\testferry\\bin\\testferry.js" %*\r\n');
+  assert.equal(sh, '#!/bin/sh\nexec node "$(dirname "$0")/my tools/100%/testferry/bin/testferry.js" "$@"\n');
+  assert.equal(texts('/w/thư mục/testferry.js', '/w'), null);
 });
 
 test('[REQ-01] checks the setup of a project', (t) => {

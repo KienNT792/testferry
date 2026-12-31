@@ -5,12 +5,12 @@ Kubernetes. Perhaps a pull request with the new setup exists, but is not merged.
 which parts are needed, asks a person for the values and writes the files.
 
 ```sh
-node testferry/bin/testferry.js kit --write                              # base class, templates and libraries, see Kit
-node testferry/bin/testferry.js stack --like origin/feature/new-setup    # plan
-node testferry/bin/testferry.js schema pull --write                      # tables and procedures, if there are none yet
-node testferry/bin/testferry.js stack fill                               # enter the values
-node testferry/bin/testferry.js stack write                              # write the files
-node testferry/bin/testferry.js cluster                                  # check them
+tf kit --write                              # base class, templates and libraries, see Kit
+tf stack --like origin/feature/new-setup    # plan
+tf schema pull --write                      # tables and procedures, if there are none yet
+tf stack fill                               # enter the values
+tf stack write                              # write the files
+tf cluster                                  # check them
 ```
 
 ## What the reference is used for

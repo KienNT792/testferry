@@ -56,7 +56,8 @@ workspace/
 | 5. Tạo template        | `kit`, `doctor`        | base class, template, thư viện cho test mới        |
 | 6. Chứng minh template | `gen <case> --compare` | kết quả trùng với một test team đã viết, bạn duyệt |
 
-Mọi lệnh bắt đầu bằng `node testferry\bin\testferry.js`. [Hướng dẫn setup](docs/setup-guide.vi.md) giải thích từng bước kèm
+Bắt đầu bằng `node testferry\bin\testferry.js init`. Lệnh này tạo lệnh ngắn `tf` trong workspace, sau đó chỉ cần
+`tf pair`, `tf next`... [Hướng dẫn setup](docs/setup-guide.vi.md) giải thích từng bước kèm
 ví dụ và danh sách lỗi thường gặp. Bước 4 đến 6 chỉ tốn công ở service đầu tiên, service sau dùng lại được.
 
 ## Dùng hằng ngày

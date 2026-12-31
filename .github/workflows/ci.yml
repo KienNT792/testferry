@@ -65,12 +65,25 @@ jobs:
         run: |
           for %%d in (orders-service orders-db orders-component-test) do xcopy /e /i /q testferry\examples\orders-workspace\%%d %%d || exit /b 1
           node testferry\bin\testferry.js init || exit /b 1
-          node testferry\bin\testferry.js pair || exit /b 1
-          node testferry\bin\testferry.js pair add orders --service .\orders-service --tests "%CD%\orders-component-test" --db orders-db || exit /b 1
-          node testferry\bin\testferry.js pair confirm orders --yes || exit /b 1
-          node testferry\bin\testferry.js plan || exit /b 1
-          node testferry\bin\testferry.js prep "GET /api/v1/orders/{id}" || exit /b 1
+          call tf pair || exit /b 1
+          call tf pair add orders --service .\orders-service --tests "%CD%\orders-component-test" --db orders-db || exit /b 1
+          call tf pair confirm orders --yes || exit /b 1
+          call tf plan || exit /b 1
+          call tf prep "GET /api/v1/orders/{id}" || exit /b 1
           if not exist testferry-projects\orders\cases\OrderGet.json exit /b 1
+          rem The exit code of the short command counts, also from another folder.
+          call tf unknown && exit /b 1
+          cd orders-service && call ..\tf status || exit /b 1
+      - name: Use the short command as an agent does
+        working-directory: my workspace
+        run: |
+          cmd /d /c "tf plan && tf status" || exit /b 1
+          cmd /d /c "tf unknown && echo wrong" | findstr wrong && exit /b 1
+          cmd /d /c "tf next" | findstr /c:"RUN  tf " || exit /b 1
+      - name: Use the short command in Git Bash
+        working-directory: my workspace
+        shell: bash
+        run: ./tf next | grep "RUN  ./tf "
       - name: Put the download into the repository of a company
         working-directory: my workspace
         run: |

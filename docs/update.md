@@ -60,6 +60,8 @@ push    ok
 | `--no-push`          | commit only                                          |
 | `--force`            | go back to an older version, or replace edited files |
 
+The update also writes the short command `tf` into a workspace that is in use, if it is missing there.
+
 ## When the download stops
 
 The ZIP file holds only text: source code, scripts and documents. The folder `test/` is left out. If the download still

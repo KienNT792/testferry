@@ -73,7 +73,10 @@ test('[REQ-27] moves a download into the company repository, commits, pushes and
   // The workspace is in use, and somebody added a file for the company.
   assert.equal(w.start(own(w), 'init').code, 0);
   const skill = w.path('work space/.kiro/skills/testferry/SKILL.md');
-  assert.match(readText(skill), /node scripts\/testferry\/bin\/testferry\.js/);
+  assert.match(readText(skill), /`(\.\/)?tf next/);
+  assert.ok(fs.existsSync(w.path('work space/tf')));
+  // A workspace from before the short command gets it with the update.
+  for (const f of ['tf', 'tf.cmd']) fs.rmSync(w.path('work space', f), { force: true });
   writeText(path.join(w.tool, 'COMPANY.md'), 'ours\n');
   git(w.tool, '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'add', '-A');
   git(w.tool, '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'ours');
@@ -91,7 +94,7 @@ test('[REQ-27] moves a download into the company repository, commits, pushes and
   assert.match(second.out, /version 0\.8\.0 -> 0\.9\.0/);
   assert.match(second.out, /files +1 new, 2 changed, 1 removed/);
   assert.match(second.out, /start a new Kiro session/);
-  assert.match(readText(skill), /^new skill node scripts/);
+  assert.match(readText(skill), /^new skill (\.\/)?tf$/m);
   assert.deepEqual(w.log(), [
     'Update testferry to 0.9.0 (abcdef0)',
     'ours',

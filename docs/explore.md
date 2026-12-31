@@ -1,7 +1,7 @@
 # The whole API
 
 ```sh
-node testferry/bin/testferry.js explore
+tf explore
 ```
 
 `explore` answers two questions: which endpoints does the service have, and can the list be trusted? It writes
@@ -56,7 +56,7 @@ Code can hide things that only the running service knows. If the service has an 
 
 ```sh
 curl http://localhost:8080/v3/api-docs -o api-docs.json
-node testferry/bin/testferry.js explore --openapi api-docs.json
+tf explore --openapi api-docs.json
 ```
 
 This is the strongest check. testferry remembers the file in `config.json`. Save it again after the API changes, and

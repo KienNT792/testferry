@@ -57,7 +57,7 @@ lengths, `boolean` and `uuid`, and refuses a value for a computed column.
 Many services keep their schema as Flyway migrations. They can stand for the database repository:
 
 ```sh
-node testferry/bin/testferry.js pair set orders --db orders-service/src/main/resources/db/migration
+tf pair set orders --db orders-service/src/main/resources/db/migration
 ```
 
 testferry reads the files in the order of their versions. It follows `ADD`, `DROP`, `TYPE`, `SET DEFAULT` and `SET NOT NULL`

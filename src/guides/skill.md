@@ -7,7 +7,7 @@ description: Drive the testferry tool to convert, write, check or run component 
 
 `testferry` is a script in this workspace. It reads the service, database and component test repositories, writes the test files and checks them. You steer it and fill in values. Do not do its work by hand.
 
-Run it in `{WS}`: `{CMD} <command>`
+Run it in `{WS}`: `{CMD} <command>`. This command exists only in that folder, so go back there after a build in another one.
 
 ## The loop
 

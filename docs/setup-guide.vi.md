@@ -53,6 +53,8 @@ node testferry\bin\testferry.js init
 ```
 
 ```text
+write   C:\work\workspace\tf.cmd
+write   C:\work\workspace\tf
 write   C:\work\workspace\.kiro\skills\testferry\SKILL.md
 Workspace: C:\work\workspace
 ```
@@ -60,18 +62,21 @@ Workspace: C:\work\workspace
 **Kiểm tra dòng `Workspace`.** Nếu sai thư mục, chạy `set TESTFERRY_WORKSPACE=C:\work\workspace` rồi chạy lại `init`. Lệnh
 `init` cũng cài skill để agent trong Kiro biết cách dùng testferry.
 
-Rút gọn lệnh trong một phiên terminal:
+`init` cũng tạo lệnh ngắn `tf` trong workspace. Từ đây chỉ cần dùng lệnh này tại thư mục workspace:
 
-| Terminal   | Lệnh                                                    | Sau đó dùng |
-| ---------- | ------------------------------------------------------- | ----------- |
-| `cmd`      | `doskey tf=node testferry\bin\testferry.js $*`          | `tf next`   |
-| PowerShell | `function tf { node testferry\bin\testferry.js @args }` | `tf next`   |
+| Terminal   | Lệnh        |
+| ---------- | ----------- |
+| `cmd`      | `tf next`   |
+| PowerShell | `.\tf next` |
+| Git Bash   | `./tf next` |
+
+Ở thư mục khác, ghi thêm đường dẫn, ví dụ `..\tf next`. Nếu Kiro hỏi trước mỗi lệnh, cho phép `tf *` thay cho lệnh dài.
 
 ## 2. Map cặp repo
 
 ```bat
-node testferry\bin\testferry.js pair
-node testferry\bin\testferry.js pair add
+tf pair
+tf pair add
 ```
 
 `pair` gợi ý service nào đi với repo test nào. `pair add` hỏi lần lượt các đường dẫn và tên, sau đó hiện căn cứ:
@@ -93,7 +98,7 @@ Sau khi xác nhận, tool tạo thư mục `testferry-projects\orders`. Cách s�
 ## 3. Liệt kê API
 
 ```bat
-node testferry\bin\testferry.js explore
+tf explore
 ```
 
 ```text
@@ -160,8 +165,8 @@ Chi tiết: [Tests in Kubernetes](cluster.md). Repo chưa có chart? Xem [Setup 
 `pom.xml` sẵn có, tool chỉ thêm thư viện còn thiếu, không thay file:
 
 ```bat
-node testferry\bin\testferry.js kit
-node testferry\bin\testferry.js kit --write
+tf kit
+tf kit --write
 ```
 
 Sau đó compile, xem `git diff`, duyệt template như ở bước 6 và bỏ qua phần còn lại của bước 5 và 6. Chi tiết:
@@ -225,7 +230,7 @@ Quy tắc:
 Cú pháp và danh sách biến: [Templates](templates.md). Sau đó kiểm tra, lặp lại đến khi không còn `ERROR`:
 
 ```bat
-node testferry\bin\testferry.js doctor
+tf doctor
 ```
 
 ## 6. Chứng minh template
@@ -233,7 +238,7 @@ node testferry\bin\testferry.js doctor
 Cho tool sinh lại chính test mẫu rồi so với bản gốc:
 
 ```bat
-node testferry\bin\testferry.js prep "POST /api/v1/orders" --name OrderCreate
+tf prep "POST /api/v1/orders" --name OrderCreate
 ```
 
 1. Chọn `--name` sao cho đường dẫn trong `outputs` trỏ đúng vào file của test mẫu.
@@ -241,7 +246,7 @@ node testferry\bin\testferry.js prep "POST /api/v1/orders" --name OrderCreate
 3. So sánh. Lệnh này không ghi file test nào:
 
 ```bat
-node testferry\bin\testferry.js gen OrderCreate --compare
+tf gen OrderCreate --compare
 ```
 
 ```text
@@ -276,7 +281,7 @@ test này từ nay, hoặc xóa case file nếu muốn giữ nguyên test mẫu.
 Chỉ cần khi agent có MCP server nối vào database dùng chung như SIT:
 
 ```bat
-node testferry\bin\testferry.js init --guard
+tf init --guard
 ```
 
 Hook này chặn agent ghi dữ liệu. Nếu tool không nhận ra tên server, thêm `--mcp <tên>`. Sau đó khởi động lại phiên Kiro.
@@ -291,7 +296,7 @@ Yêu cầu agent trong Kiro:
 Hoặc tự làm theo từng bước:
 
 ```bat
-node testferry\bin\testferry.js next
+tf next
 ```
 
 | Kết quả      | Bạn làm gì                                                                 |
@@ -310,8 +315,8 @@ Setup hoàn tất khi:
 ## Service tiếp theo
 
 ```bat
-node testferry\bin\testferry.js pair add payment --service services\shop\payment-service --tests component-tests\shop\payment-ct
-node testferry\bin\testferry.js pair confirm payment --like orders
+tf pair add payment --service services\shop\payment-service --tests component-tests\shop\payment-ct
+tf pair confirm payment --like orders
 ```
 
 `--like` chép template và cấu hình. Kiểm tra lại đường dẫn output và tên package trong template rồi làm tiếp từ bước 3.

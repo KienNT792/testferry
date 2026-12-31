@@ -6,7 +6,7 @@ are in one file, `testferry-projects/pairs.json`.
 ## See what fits together
 
 ```sh
-node testferry/bin/testferry.js pair
+tf pair
 ```
 
 It lists saved pairs, suggestions, and repositories without a partner. A suggestion looks like this:
@@ -25,7 +25,7 @@ only decide when the calls do not. When two repositories fit equally well, there
 ## Enter a pair
 
 ```sh
-node testferry/bin/testferry.js pair add
+tf pair add
 ```
 
 It asks for the folders and a name. Paths can start at the workspace or be complete, with `/` or `\`, with or without
@@ -34,7 +34,7 @@ quotes. If you enter a folder that holds several repositories, it lists them so 
 An agent or a script gives everything at once:
 
 ```sh
-node testferry/bin/testferry.js pair add orders --service services/shop/orders-service --tests component-tests/shop/orders-ct
+tf pair add orders --service services/shop/orders-service --tests component-tests/shop/orders-ct
 ```
 
 `pair add --all` saves all suggestions and then asks about each of them.
@@ -42,7 +42,7 @@ node testferry/bin/testferry.js pair add orders --service services/shop/orders-s
 ## Confirm
 
 ```sh
-node testferry/bin/testferry.js pair confirm orders
+tf pair confirm orders
 ```
 
 It shows the folders, the number of endpoints that the tests call, and warnings:
@@ -61,7 +61,7 @@ With the first confirmation, testferry makes the folder for templates and cases.
 projects are finished, it offers to copy their templates and settings. Without questions, name the project:
 
 ```sh
-node testferry/bin/testferry.js pair confirm payment --like orders
+tf pair confirm payment --like orders
 ```
 
 The templates still have to be proven for the new project.
@@ -69,9 +69,9 @@ The templates still have to be proven for the new project.
 ## Change or remove
 
 ```sh
-node testferry/bin/testferry.js pair set orders --tests component-tests/shop/orders-ct-v2
-node testferry/bin/testferry.js pair set orders --db ""
-node testferry/bin/testferry.js pair remove orders
+tf pair set orders --tests component-tests/shop/orders-ct-v2
+tf pair set orders --db ""
+tf pair remove orders
 ```
 
 You can also edit `pairs.json`. Write paths with `/`. The value of `confirmed` belongs to the exact folders, so every

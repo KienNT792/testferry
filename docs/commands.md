@@ -4,8 +4,8 @@
 testferry <command> [arguments] [options] [-p <project>]
 ```
 
-`-p` can be left out when there is only one project. Unknown options are errors. In a workspace, `testferry` stands
-for `node testferry/bin/testferry.js`.
+`-p` can be left out when there is only one project. Unknown options are errors. In a workspace, use the short
+command `tf`, which `init` writes there. It stands for `node testferry/bin/testferry.js`.
 
 ## Navigate
 
