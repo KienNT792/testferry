@@ -29,8 +29,8 @@ const list = (dir) =>
     .sort();
 
 // A workspace whose test repository has no init schema and no database repository yet.
-function pull(user) {
-  const ws = path.join(work, user);
+function pull(user, mode = '') {
+  const ws = path.join(work, user + mode);
   fs.cpSync(path.join(root, 'examples/orders-workspace'), ws, { recursive: true });
   const data = path.join(ws, 'testferry-projects/orders');
   const edit = (f, change) =>
@@ -43,7 +43,10 @@ function pull(user) {
     path.join(ws, '.kiro/settings/mcp.json'),
     JSON.stringify({
       mcpServers: {
-        'oracle-db': { command: 'node', args: [path.join(root, 'scripts/sqlplus-mcp.js'), container, login] },
+        'oracle-db': {
+          command: 'node',
+          args: [path.join(root, 'scripts/sqlplus-mcp.js'), container, login, mode],
+        },
       },
     }),
   );
@@ -100,6 +103,14 @@ const text = (dir, f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/"([
 const different = list(first.dir).filter((f) => text(first.dir, f) !== text(second.dir, f));
 for (const f of different) console.log(`DIFFERENT ${f}\n${text(first.dir, f)}\n---\n${text(second.dir, f)}`);
 assert.deepEqual(different, []);
+// The same from a server that refuses packages in a query and has a tool for DDL.
+const careful = pull('sit', 'careful');
+careful.ferry('schema', 'pull', 'FEE_WORK', '--write');
+assert.doesNotMatch(careful.out, /not readable/);
+assert.deepEqual(list(careful.dir), list(first.dir));
+const other = list(first.dir).filter((f) => text(first.dir, f) !== text(careful.dir, f));
+for (const f of other) console.log(`DIFFERENT ${f}\n${text(first.dir, f)}\n---\n${text(careful.dir, f)}`);
+assert.deepEqual(other, []);
 const fee = sql(
   ['fresh/fresh@//localhost/FREEPDB1'],
   "SET HEADING OFF FEEDBACK OFF\nINSERT INTO FEE_RULE VALUES ('GOLD', 1);\nSELECT 'FEE ' || PKG_FEE.CALC_FEE('GOLD', 15) FROM DUAL;\nEXIT\n",

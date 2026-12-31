@@ -108,6 +108,14 @@ const pairStep = (name) => ({
 function setupStep(pr) {
   if (!pr.confirmed) return pairStep(pr.name);
   const core = openCore(pr);
+  if (core.length === 1 && core[0] === 'initSchema')
+    return {
+      who: 'agent',
+      what: 'create the init schema from the shared database. Do not enter a path by hand',
+      run: pr.cmd('schema pull'),
+      help: 'db',
+      why: `If the repository has an init schema already, write its path as "initSchema" into ${pr.conf}.`,
+    };
   if (core.length)
     return {
       who: 'agent',

@@ -2,8 +2,9 @@
 const path = require('path');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { connect, chooseTool, rowLimit, expand } = require('../../src/mcp');
+const { connect, chooseTool, chooseDdl, ddlText, rowLimit, expand } = require('../../src/mcp');
 const { Catalog } = require('../../src/catalog');
+const { readDdl } = require('../../src/ddl');
 const { javaFolder } = require('../support/workspace');
 const { serve } = require('../support/mcp-server');
 
@@ -117,4 +118,61 @@ test('[REQ-28] works over HTTP and opens a named connection first', async (t) =>
   const catalog = new Catalog(await connect({ url, headers }, 'db', wanted));
   assert.deepEqual(await catalog.objects(['T_ONE']), [objects[0]]);
   await assert.rejects(connect({ url }, 'db'), /answered 401/);
+});
+
+test('[REQ-28] finds the tool that returns DDL and its arguments', () => {
+  const tool = (name, ...keys) => ({
+    name,
+    inputSchema: { properties: Object.fromEntries(keys.map((k) => [k, {}])) },
+  });
+  const args = (t, wanted, kind = 'TABLE') =>
+    chooseDdl([tool('query', 'sql'), tool('execute_ddl', 'sql'), t], wanted).args(kind, 'APP', 'T');
+  assert.deepEqual(args(tool('get_ddl', 'object_type', 'object_name')), {
+    object_type: 'TABLE',
+    object_name: 'T',
+  });
+  assert.deepEqual(args(tool('getDdl', 'type', 'name', 'schema')), {
+    type: 'TABLE',
+    name: 'T',
+    schema: 'APP',
+  });
+  assert.deepEqual(args(tool('get_table_ddl', 'table_name', 'owner')), { table_name: 'T', owner: 'APP' });
+  assert.equal(args(tool('get_table_ddl', 'table_name', 'owner'), {}, 'VIEW'), null);
+  assert.deepEqual(args(tool('x', 'a', 'b'), { name: 'x', type: 'a', object: 'b', args: { c: 1 } }), {
+    a: 'TABLE',
+    b: 'T',
+    c: 1,
+  });
+  assert.equal(chooseDdl([tool('execute_ddl', 'sql')]), null);
+  assert.throws(() => chooseDdl([tool('get_ddl', 'x')]), /"dbDdl".*Arguments: x/);
+  assert.equal(ddlText('```sql\nCREATE TABLE A (B NUMBER)\n```').trim(), 'CREATE TABLE A (B NUMBER)');
+  assert.equal(ddlText('[{"DDL":"CREATE TABLE A\\n(B NUMBER)"},{"note":"x"}]'), 'CREATE TABLE A\n(B NUMBER)');
+});
+
+test('[REQ-28] reads expressions from DDL', () => {
+  const d =
+    readDdl(`CREATE TABLE "A"."T" ("A" NUMBER DEFAULT (1 + NVL(NULL, 2)) NOT NULL ENABLE, "b" DATE DEFAULT TO_DATE('1 NOT NULL', 'x'),
+    C NUMBER DEFAULT -1, D CHAR(1) DEFAULT 'N' CONSTRAINT "CK_D" CHECK (D IN ('Y', 'N')) ENABLE, "DEFAULT_X" NUMBER, E NUMBER AS (C * 2) VIRTUAL) TABLESPACE X;
+    ALTER TABLE "A"."T" ADD CONSTRAINT "CK_2" CHECK (A > 0) ENABLE;
+    CREATE UNIQUE INDEX "A"."UX" ON "A"."T" (NVL("D", ','), "A" DESC)`);
+  assert.deepEqual(
+    [...d.defaults],
+    [
+      ['A', '(1 + NVL(NULL, 2))'],
+      ['b', "TO_DATE('1 NOT NULL', 'x')"],
+      ['C', '-1'],
+      ['D', "'N'"],
+      ['E', 'C * 2'],
+    ],
+  );
+  assert.deepEqual(
+    [...d.checks],
+    [
+      ['CK_D', "D IN ('Y', 'N')"],
+      ['CK_2', 'A > 0'],
+    ],
+  );
+  assert.deepEqual([...d.indexes], [['UX', [`NVL("D", ',')`, '"A"']]]);
+  assert.equal(readDdl('CREATE VIEW V AS SELECT 1 AS X FROM DUAL;').view, 'SELECT 1 AS X FROM DUAL');
+  assert.deepEqual([...readDdl('').defaults], []);
 });

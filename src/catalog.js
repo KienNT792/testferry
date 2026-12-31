@@ -1,5 +1,6 @@
 'use strict';
-const { uniq, fail } = require('./util');
+const { UserError, uniq, fail } = require('./util');
+const { readDdl } = require('./ddl');
 
 // Reads the structure of an Oracle schema from the views ALL_*. They show what the database user may use, and need no
 // further rights. Only structure is read, never a row of a table.
@@ -33,12 +34,17 @@ const plain = (t) =>
     ? t
     : t.replace(/&(?:#(\d+)|(\w+));/g, (m, n, name) => (n ? String.fromCodePoint(Number(n)) : ENTITY[name]));
 
+const LONG = /^(DEFAULTS|CHECKS|EXPRESSIONS|VIEWS)$/;
+const REFUSED = /block|forbid|not allowed|not permitted|denied|refus|reject|keyword|read.?only/i;
+
 class Catalog {
   constructor(connection, { log = () => {} } = {}) {
     this.connection = connection;
     this.log = log;
     this.calls = 0;
     this.page = 500;
+    this.notes = [];
+    this.texts = new Map();
   }
   async rows(kind, spec) {
     const pieces = [];
@@ -49,6 +55,13 @@ class Catalog {
       const answer = await this.connection.query(wrap(kind, spec, from, from + this.page - 1));
       const got = new Map([...answer.matchAll(MARK)].map((m) => [Number(m[1]), m]));
       const error = /\b(ORA|SP2|PLS)-\d{4,5}[^\n"]*/.exec(answer);
+      // A refusal does not always come as an error.
+      if (
+        !got.size &&
+        !error &&
+        /\b(block(ed)?|forbidden|not allowed|not permitted|denied|refused|rejected)\b/i.test(answer)
+      )
+        fail(`The MCP server refused a query (${kind}): ${answer.trim().slice(0, 200)}`);
       if (!got.size && error) fail(`The database refused a query (${kind}): ${error[0].slice(0, 200)}`);
       let n = 0;
       for (let m = got.get(from); m; m = got.get(from + n)) {
@@ -74,15 +87,32 @@ class Catalog {
   // One query for each group of names, so that the text of a query stays short.
   async byName(kind, names, spec, size = 100) {
     const out = [];
-    for (const part of chunk(
-      uniq(names).filter((n) => NAME.test(n)),
-      size,
-    ))
-      out.push(...(await this.rows(kind, spec(list(part), part))));
+    const all = uniq(names).filter((n) => NAME.test(n));
+    const refused = [];
+    for (const part of chunk(all, size)) out.push(...(await this.part(kind, part, spec, refused)));
+    // Every name was refused, so it is the query and not a name.
+    if (refused.length && refused.length === all.length) throw refused[0].error;
+    for (const { name } of refused)
+      this.notes.push(`the MCP server refuses queries that name ${name}. Add this object by hand`);
     return out;
   }
+  // Some servers refuse a query because of a word inside the name of one object. Then only this object is left out.
+  async part(kind, names, spec, refused) {
+    try {
+      return await this.rows(kind, spec(list(names), names));
+    } catch (e) {
+      if (!(e instanceof UserError) || !REFUSED.test(e.message) || LONG.test(kind)) throw e;
+      if (names.length === 1) {
+        refused.push({ name: names[0], error: e });
+        return [];
+      }
+      const half = Math.ceil(names.length / 2);
+      const first = await this.part(kind, names.slice(0, half), spec, refused);
+      return [...first, ...(await this.part(kind, names.slice(half), spec, refused))];
+    }
+  }
   // Columns of the type LONG can be read in plain SQL only through XML. The last column is the long one.
-  async long(kind, names, view, columns, where, size = 20) {
+  async xml(kind, names, view, columns, where, size = 20) {
     const out = [];
     const key = columns.slice(0, -1).join(', ');
     const xml = await this.byName(
@@ -105,6 +135,45 @@ class Catalog {
           columns.map((c) => plain((new RegExp(`<${c}>([\\s\\S]*)</${c}>`).exec(row) || ['', ''])[1])),
         );
     return out;
+  }
+
+  // Without DBMS_XMLGEN, which some servers refuse: other columns of the dictionary, then the DDL tool of the server.
+  async long(first, second) {
+    if (!this.noXml) {
+      try {
+        return await first();
+      } catch (e) {
+        if (!(e instanceof UserError)) throw e;
+        this.noXml = true;
+      }
+    }
+    return second();
+  }
+  async optional(rows) {
+    try {
+      return await rows();
+    } catch (e) {
+      if (!(e instanceof UserError)) throw e;
+      return null;
+    }
+  }
+  // The parts of the DDL that the dictionary shows only as LONG. Asked once for each object.
+  async ddl(kind, owner, name) {
+    const key = `${kind} ${owner}.${name}`;
+    if (!this.texts.has(key)) {
+      let text = '';
+      if (this.connection.ddl) {
+        this.calls++;
+        text = (await this.optional(() => this.connection.ddl(kind, owner, name))) || '';
+      }
+      this.texts.set(key, readDdl(text));
+    }
+    return this.texts.get(key);
+  }
+  unknown(what) {
+    this.notes.push(
+      `${what} is not readable through this MCP server${this.connection.ddl ? '' : '. It has no tool that returns DDL, or "dbDdl" in config.json has to name it'}`,
+    );
   }
 
   async session() {
@@ -177,12 +246,30 @@ class Catalog {
     }));
   }
   defaults(tables) {
+    const names = ['OWNER', 'TABLE_NAME', 'COLUMN_NAME'];
     return this.long(
-      'DEFAULTS',
-      tables,
-      'ALL_TAB_COLS',
-      ['OWNER', 'TABLE_NAME', 'COLUMN_NAME', 'DATA_DEFAULT'],
-      (l) => `DEFAULT_LENGTH > 0 AND TABLE_NAME IN (${l})`,
+      () =>
+        this.xml(
+          'DEFAULTS',
+          tables,
+          'ALL_TAB_COLS',
+          [...names, 'DATA_DEFAULT'],
+          (l) => `DEFAULT_LENGTH > 0 AND TABLE_NAME IN (${l})`,
+        ),
+      async () => {
+        const out = [];
+        const rows = await this.byName('DEFAULT_COLUMNS', tables, (l) => ({
+          fields: [...names, 'IDENTITY_COLUMN'],
+          from: `ALL_TAB_COLS WHERE HIDDEN_COLUMN = 'NO' AND DEFAULT_LENGTH > 0 AND TABLE_NAME IN (${l})`,
+        }));
+        for (const [owner, table, column, identity] of rows) {
+          if (identity === 'YES' || SYSTEM.test(owner)) continue;
+          const text = (await this.ddl('TABLE', owner, table)).defaults.get(column);
+          if (text === undefined) this.unknown(`the default of ${table}.${column}`);
+          else out.push([owner, table, column, text]);
+        }
+        return out;
+      },
     );
   }
   constraints(tables) {
@@ -195,12 +282,23 @@ class Catalog {
         'GENERATED',
         'R_OWNER',
         'R_CONSTRAINT_NAME',
-        'DELETE_RULE',
+        "'NO ACTION'",
         'STATUS',
       ],
       from: `ALL_CONSTRAINTS WHERE CONSTRAINT_TYPE IN ('P', 'U', 'R', 'C') AND TABLE_NAME IN (${l})`,
       order: 'OWNER, TABLE_NAME, CONSTRAINT_TYPE, CONSTRAINT_NAME',
     }));
+  }
+  // Apart, because its name may look like a statement to a careful server.
+  async deleteRules(tables) {
+    return (
+      (await this.optional(() =>
+        this.byName('DELETE_RULES', tables, (l) => ({
+          fields: ['OWNER', 'CONSTRAINT_NAME', 'DELETE_RULE'],
+          from: `ALL_CONSTRAINTS WHERE CONSTRAINT_TYPE = 'R' AND DELETE_RULE <> 'NO ACTION' AND TABLE_NAME IN (${l})`,
+        })),
+      )) || []
+    );
   }
   keys(names) {
     return this.byName('KEYS', names, (l) => ({
@@ -215,13 +313,37 @@ class Catalog {
       order: 'OWNER, CONSTRAINT_NAME, POSITION',
     }));
   }
-  checks(tables) {
+  // "constraints" are the rows of constraints(), for servers without DBMS_XMLGEN.
+  checks(tables, constraints) {
+    const names = ['OWNER', 'CONSTRAINT_NAME'];
     return this.long(
-      'CHECKS',
-      tables,
-      'ALL_CONSTRAINTS',
-      ['OWNER', 'CONSTRAINT_NAME', 'SEARCH_CONDITION'],
-      (l) => `CONSTRAINT_TYPE = 'C' AND TABLE_NAME IN (${l})`,
+      () =>
+        this.xml(
+          'CHECKS',
+          tables,
+          'ALL_CONSTRAINTS',
+          [...names, 'SEARCH_CONDITION'],
+          (l) => `CONSTRAINT_TYPE = 'C' AND TABLE_NAME IN (${l})`,
+        ),
+      async () => {
+        // Since Oracle 12.2. Longer conditions are cut there.
+        const rows = await this.optional(() =>
+          this.byName('CHECK_TEXTS', tables, (l) => ({
+            fields: [...names, 'SEARCH_CONDITION_VC'],
+            from: `ALL_CONSTRAINTS WHERE CONSTRAINT_TYPE = 'C' AND LENGTH(SEARCH_CONDITION_VC) < 3500 AND TABLE_NAME IN (${l})`,
+          })),
+        );
+        const out = rows || [];
+        const known = new Set(out.map((r) => `${r[0]}.${r[1]}`));
+        for (const [owner, table, name, type, generated] of constraints) {
+          if (type !== 'C' || known.has(`${owner}.${name}`)) continue;
+          const d = await this.ddl('TABLE', owner, table);
+          if (d.checks.has(name)) out.push([owner, name, d.checks.get(name)]);
+          // A constraint without a name of its own is often only NOT NULL, which the columns show already.
+          else if (generated === 'USER NAME') this.unknown(`the condition of ${name} on ${table}`);
+        }
+        return out;
+      },
     );
   }
   indexes(tables) {
@@ -232,12 +354,31 @@ class Catalog {
     }));
   }
   expressions(tables) {
+    const names = ['TABLE_OWNER', 'INDEX_NAME', 'COLUMN_POSITION'];
     return this.long(
-      'EXPRESSIONS',
-      tables,
-      'ALL_IND_EXPRESSIONS',
-      ['TABLE_OWNER', 'INDEX_NAME', 'COLUMN_POSITION', 'COLUMN_EXPRESSION'],
-      (l) => `TABLE_NAME IN (${l})`,
+      () =>
+        this.xml(
+          'EXPRESSIONS',
+          tables,
+          'ALL_IND_EXPRESSIONS',
+          [...names, 'COLUMN_EXPRESSION'],
+          (l) => `TABLE_NAME IN (${l})`,
+        ),
+      async () => {
+        const out = [];
+        const rows = await this.byName('EXPRESSION_PLACES', tables, (l) => ({
+          fields: ['E.TABLE_OWNER', 'E.INDEX_NAME', 'E.COLUMN_POSITION', 'E.TABLE_NAME'],
+          from: `ALL_IND_EXPRESSIONS E JOIN ALL_INDEXES I ON I.OWNER = E.INDEX_OWNER AND I.INDEX_NAME = E.INDEX_NAME WHERE I.UNIQUENESS = 'UNIQUE' AND E.TABLE_NAME IN (${l})`,
+        }));
+        for (const [owner, index, position, table] of rows) {
+          const l =
+            (await this.ddl('TABLE', owner, table)).indexes.get(index) ||
+            (await this.ddl('INDEX', owner, index)).indexes.get(index);
+          if (l && l[position - 1]) out.push([owner, index, position, l[position - 1]]);
+          else this.unknown(`the unique index ${index} on ${table}`);
+        }
+        return out;
+      },
     );
   }
   sequences(names) {
@@ -256,11 +397,40 @@ class Catalog {
   }
   views(names) {
     return this.long(
-      'VIEWS',
-      names,
-      'ALL_VIEWS',
-      ['OWNER', 'VIEW_NAME', 'TEXT'],
-      (l) => `VIEW_NAME IN (${l})`,
+      () =>
+        this.xml(
+          'VIEWS',
+          names,
+          'ALL_VIEWS',
+          ['OWNER', 'VIEW_NAME', 'TEXT'],
+          (l) => `VIEW_NAME IN (${l})`,
+          5,
+        ),
+      async () => {
+        const out = [];
+        const rows = await this.byName('VIEW_NAMES', names, (l) => ({
+          fields: ['OWNER', 'VIEW_NAME', 'TEXT_LENGTH'],
+          from: `ALL_VIEWS WHERE VIEW_NAME IN (${l})`,
+        }));
+        for (const [owner, name, length] of rows) {
+          if (SYSTEM.test(owner)) continue;
+          let text = '';
+          // Since Oracle 12.2, for texts that fit into a VARCHAR2.
+          if (Number(length) < 3900) {
+            const r = await this.optional(() =>
+              this.rows('VIEW_TEXT', {
+                fields: ['TEXT_VC'],
+                from: `ALL_VIEWS WHERE OWNER = '${owner}' AND VIEW_NAME = '${name}'`,
+              }),
+            );
+            text = r && r.length ? r[0].join(SEP) : '';
+          }
+          if (!text) text = (await this.ddl('VIEW', owner, name)).view;
+          if (text) out.push([owner, name, text]);
+          else this.unknown(`the text of the view ${name}`);
+        }
+        return out;
+      },
     );
   }
   async source(owner, name, type) {

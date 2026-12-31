@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { PLACEHOLDER, posix, read, isDir, isFile, fail, write, walk } = require('./util');
 const { blankSql, PLSQL } = require('./sql');
+const { WS } = require('./paths');
 const { json } = require('./project');
 
 // The init schema is one SQL file, or a folder with one file for each object. A folder has the file init.sql, which
@@ -79,6 +80,10 @@ function writeMaster(dir) {
 function target(pr) {
   const value = pr.cfg.initSchema;
   if (!value || value === PLACEHOLDER) return { dir: pr.p(FOLDER), rel: FOLDER, fresh: true };
+  if (![pr.repo, WS].some((b) => fs.existsSync(path.resolve(b, value))))
+    fail(
+      `"initSchema" names ${value}, which this branch does not have. Set "initSchema": "?" in ${pr.conf}. Then schema pull creates ${FOLDER}`,
+    );
   const f = pr.need('initSchema');
   if (isFile(f)) return { file: f, rel: value };
   if (!isFile(path.join(f, MASTER)) && walk(f, ['.sql']).length)

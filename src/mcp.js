@@ -160,6 +160,56 @@ function chooseTool(tools, wanted = {}) {
   if (open.length) fail(`The tool ${t.name} also needs ${open.join(', ')}. ${hint}`);
   return { tool: t, sql };
 }
+// A tool that returns the DDL of one object, if the server has one. Some servers refuse the queries that would read it.
+function chooseDdl(tools, wanted = {}) {
+  const props = (t) => (t.inputSchema || {}).properties || {};
+  const find = (t, re) => Object.keys(props(t)).find((k) => re.test(k));
+  const t = wanted.name
+    ? tools.find((x) => x.name === wanted.name) || fail(`The MCP server has no tool ${wanted.name}`)
+    : tools.find(
+        (x) =>
+          /^(get|show|read|fetch|extract|generate|describe)\w*ddl/i.test(x.name) &&
+          !/exec|run|apply/i.test(x.name),
+      );
+  if (!t) return null;
+  const type = wanted.type || find(t, /type/i);
+  const object =
+    wanted.object || find(t, /^(object|table)?_?name$/i) || find(t, /^(object|table)$/i) || find(t, /name$/i);
+  const owner = wanted.owner || find(t, /owner|schema/i);
+  if (!object)
+    fail(
+      `Which argument of ${t.name} takes the name of the object? Set "dbDdl" in config.json, for example { "name": "${t.name}", "object": "<argument>" }. Arguments: ${Object.keys(props(t)).join(', ')}`,
+    );
+  const values = type && (props(t)[type] || {}).enum;
+  return {
+    name: t.name,
+    // Null when the tool does not know this type of object.
+    args(kind, ownerName, objectName) {
+      const value = values ? values.find((v) => String(v).toUpperCase() === kind) : kind;
+      if ((type && !value) || (!type && kind !== 'TABLE')) return null;
+      return {
+        ...(wanted.args || {}),
+        ...(type ? { [type]: value } : {}),
+        ...(owner ? { [owner]: ownerName } : {}),
+        [object]: objectName,
+      };
+    },
+  };
+}
+// The answer may be plain text, a block of Markdown, or JSON with the text inside.
+function ddlText(text) {
+  const out = [];
+  const visit = (v) => {
+    if (typeof v === 'string') out.push(v);
+    else if (v && typeof v === 'object') Object.values(v).forEach(visit);
+  };
+  try {
+    visit(JSON.parse(text));
+  } catch {
+    out.push(text.replace(/^\s*```\w*\s*$/gm, ''));
+  }
+  return out.filter((t) => /\bCREATE\b/i.test(t)).join(';\n');
+}
 // Many servers cut long results unless they are asked for more rows.
 function rowLimit(tool) {
   for (const [k, v] of Object.entries((tool.inputSchema || {}).properties || {}))
@@ -168,7 +218,7 @@ function rowLimit(tool) {
   return {};
 }
 
-async function connect(server, name, wanted = {}) {
+async function connect(server, name, wanted = {}, wantedDdl = {}) {
   if (!server.command && !server.url) fail(`The MCP server ${name} has neither "command" nor "url"`);
   const line = server.command ? overProcess(server) : overHttp(server);
   let id = 0;
@@ -207,7 +257,9 @@ async function connect(server, name, wanted = {}) {
       clientInfo: { name: 'testferry', version },
     });
     await line.notify({ method: 'notifications/initialized' });
-    const { tool, sql } = chooseTool((await call('tools/list', {})).tools || [], wanted);
+    const tools = (await call('tools/list', {})).tools || [];
+    const { tool, sql } = chooseTool(tools, wanted);
+    const ddl = chooseDdl(tools, wantedDdl);
     // For example a tool that opens a connection by its name.
     for (const b of wanted.before || []) await use(b.name, b.args || {});
     return {
@@ -217,6 +269,12 @@ async function connect(server, name, wanted = {}) {
         if (why) throw new Error(`testferry built a query that is not read-only: ${why}`);
         return use(tool.name, { ...rowLimit(tool), ...(wanted.args || {}), [sql]: text });
       },
+      ddl:
+        ddl &&
+        (async (kind, owner, object) => {
+          const args = ddl.args(kind, owner, object);
+          return args ? ddlText(await use(ddl.name, args)) : '';
+        }),
       close: line.close,
     };
   } catch (e) {
@@ -225,4 +283,4 @@ async function connect(server, name, wanted = {}) {
   }
 }
 
-module.exports = { connect, chooseTool, rowLimit, expand };
+module.exports = { connect, chooseTool, chooseDdl, ddlText, rowLimit, expand };

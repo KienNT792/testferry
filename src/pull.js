@@ -19,6 +19,7 @@ const RESERVED = new Set(
   ),
 );
 const q = (n) => (/^[A-Z][A-Z\d_$#]*$/.test(n) && !RESERVED.has(n) ? n : `"${n}"`);
+const OWN = /^(DBMS|UTL|CTX|OWA)_|^G?V\$|^(DUAL|HTP|HTF)$/;
 const group = (rows, key) => {
   const m = new Map();
   for (const r of rows) {
@@ -64,13 +65,18 @@ class Pull {
   // Finds the owner of each name. "wanted" holds [name, reason, owner or empty].
   async resolve(wanted) {
     const open = wanted.filter(([n]) => n.split('.').every((x) => NAME.test(x)));
-    const parts = uniq(open.flatMap(([n]) => n.split('.')));
+    // Oracle's own names are clear without a question, and a careful server may refuse to hear them.
+    const parts = uniq(open.flatMap(([n]) => n.split('.'))).filter((n) => !OWN.test(n));
     const objects = group(await this.catalog.objects(parts), (r) => r[1]);
     const synonyms = group(await this.catalog.synonyms(parts), (r) => r[1]);
     const further = [];
     const found = [];
     for (const [full, why, owner] of open) {
       const p = full.split('.');
+      if (OWN.test(p[0])) {
+        this.system('SYS', p[0]);
+        continue;
+      }
       // PKG.PROCEDURE, OWNER.PROCEDURE or OWNER.PKG.PROCEDURE
       const candidates =
         p.length === 1
@@ -123,6 +129,7 @@ class Pull {
   }
   // Oracle's own packages and views. Not everybody may use all of them.
   system(owner, name) {
+    if (/^G?V\$/.test(name)) name = name.replace('$', '_$');
     if (/^(DBMS|UTL|CTX|OWA)_/.test(name) && name !== 'DBMS_STANDARD')
       this.grants.add(`GRANT EXECUTE ON ${owner}.${name} TO PUBLIC;`);
     else if (/^(G?V_\$|DBA_)/.test(name)) this.grants.add(`GRANT SELECT ON ${owner}.${q(name)} TO PUBLIC;`);
@@ -235,11 +242,12 @@ class Pull {
     const keyColumns = by(
       await c.keyColumns(wanted.filter((r) => r[3] !== 'C').flatMap((r) => [r[2], r[6]])),
     );
-    const checks = new Map((await c.checks(tables)).map((r) => [id(r[0], r[1]), r[2].trim()]));
+    const checks = new Map((await c.checks(tables, wanted)).map((r) => [id(r[0], r[1]), r[2].trim()]));
     const indexes = by(await c.indexes(tables));
     const expressions = new Map(
       (await c.expressions(tables)).map((r) => [`${r[0]}.${r[1]}.${r[2]}`, r[3].trim()]),
     );
+    const rules = new Map((await c.deleteRules(tables)).map((r) => [id(r[0], r[1]), r[2]]));
     this.columns = columns;
     for (const o of all.filter((x) => x.types.includes('TABLE'))) {
       const key = id(o.owner, o.name);
@@ -298,7 +306,7 @@ class Pull {
         .filter(({ to }) => mine(to[0], to[2]) || this.inInit(to[2]))
         .map(
           ({ r, to }) =>
-            `ALTER TABLE ${q(o.name)} ADD ${named(r)}FOREIGN KEY (${colsOf(r)}) REFERENCES ${q(to[2])} (${colsOf(r, r[5], r[6])})${/CASCADE|SET NULL/.test(r[7]) ? ` ON DELETE ${r[7]}` : ''}`,
+            `ALTER TABLE ${q(o.name)} ADD ${named(r)}FOREIGN KEY (${colsOf(r)}) REFERENCES ${q(to[2])} (${colsOf(r, r[5], r[6])})${rules.has(id(r[0], r[2])) ? ` ON DELETE ${rules.get(id(r[0], r[2]))}` : ''}`,
         );
       if (fks.length) this.sql.push({ kind: 'FOREIGN KEY', name: o.name, text: fks.join(';\n') });
     }
@@ -429,7 +437,7 @@ function report(pr, p) {
       ['Object', 'Type', 'Schema', 'Reason'],
       rows.map((o) => [o.name, o.types.join(', '), o.owner, o.why]),
     )}\n\n## Not found\n\n${table(['Name', 'Needed by'], p.missing)}\n\n## Notes\n\n${
-      uniq(p.notes)
+      uniq([...p.notes, ...p.catalog.notes])
         .map((n) => `- ${n}`)
         .join('\n') || 'none'
     }\n`,
@@ -451,7 +459,7 @@ async function pull(pr, names, opt) {
   const [{ name, server }] = servers;
   if (!pr.approvals().dbStructure) {
     console.log(
-      `testferry would start the MCP server "${name}" itself and read the structure of the database:\n- names, columns, keys, sequences, and the source code of views, routines and triggers\n- only SELECT on the views ALL_* of Oracle, never a row of a table, never a change\n- Kiro does not ask for each of these calls, because they do not go through Kiro\n\nNEXT user: if this is fine, set "dbStructure": true in ${pr.rel(pr.k('approvals.json'))}`,
+      `testferry would start the MCP server "${name}" itself and read the structure of the database:\n- names, columns, keys, sequences, and the source code of views, routines and triggers\n- only SELECT on the views ALL_* of Oracle, and the DDL tool of the server if it has one. Never a row of a table, never a change\n- Kiro does not ask for each of these calls, because they do not go through Kiro\n\nNEXT user: if this is fine, set "dbStructure": true in ${pr.rel(pr.k('approvals.json'))}`,
     );
     return 1;
   }
@@ -469,7 +477,7 @@ async function pull(pr, names, opt) {
     console.log('Everything that the service uses is in the init schema already.');
     return 0;
   }
-  const connection = await connect(server, name, pr.cfg.dbTool);
+  const connection = await connect(server, name, pr.cfg.dbTool, pr.cfg.dbDdl);
   const catalog = new Catalog(connection, {
     log: (m) => process.stderr.isTTY && process.stderr.write(`\r${m}   `),
   });
@@ -492,7 +500,7 @@ async function pull(pr, names, opt) {
     if (p.missing.length) console.log(`WARN  not found or not visible: ${some(p.missing.map(([n]) => n))}`);
     if (p.ignored.size) console.log(`note  left out by "dbIgnore": ${some([...p.ignored])}`);
     if (opt.write) p.notes.push(...p.inspect());
-    const notes = uniq(p.notes);
+    const notes = uniq([...p.notes, ...catalog.notes]);
     notes.slice(0, 12).forEach((n) => console.log(`WARN  ${n}`));
     if (notes.length > 12) console.log(`WARN  ${notes.length - 12} more in the report`);
     console.log(`READ  ${pr.rel(report(pr, p))}`);
