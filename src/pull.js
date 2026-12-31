@@ -377,9 +377,13 @@ class Pull {
     let n = 0;
     for (const [o, type] of code) {
       if (++n % 25 === 0) this.catalog.log(`${n} of ${code.length} sources read`);
-      const text = (await this.catalog.source(o.owner, o.name, type)).trim();
+      const text = (
+        (await this.catalog.optional(() => this.catalog.source(o.owner, o.name, type))) || ''
+      ).trim();
       if (!text) {
-        this.notes.push(`the source of ${type} ${o.name} is not visible to this database user`);
+        this.notes.push(
+          `the source of ${type} ${o.name} is not visible to this database user, or the MCP server refuses the query`,
+        );
         continue;
       }
       if (/^[^\n]*\bwrapped\b/i.test(text))

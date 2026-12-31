@@ -53,6 +53,10 @@ and Kiro does not ask for each call. There is a reason for that. Code of thousan
 way through an AI model, and could come out changed. The agent only starts the command and sees names and counts.
 testferry sends nothing but `SELECT` on the views `ALL_*` of Oracle.
 
+Some servers refuse queries with words such as `DBMS_XMLGEN`. testferry respects that. It then reads other columns of the
+dictionary, and asks the tool of the server that returns DDL, for example `get_ddl`, for defaults, checks and indexes. What
+stays unknown is a `WARN` line.
+
 ### The files
 
 Without an init schema, a folder `db/schema` is created in the test repository and entered as `initSchema`:
@@ -79,14 +83,15 @@ These things are different from the shared database on purpose:
 
 `WARN` lines and `work/schema-pull.md` name what testferry cannot solve:
 
-| Message                         | What to do                                                                                                |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| not found or not visible        | the database user of the MCP server has no right to see it. Ask for it, or take it from the DB repository |
-| exists in several schemas       | set `dbSchema` in `config.json`                                                                           |
-| builds SQL at run time          | tables that appear only in texts are named. Add them with `schema pull <name,name> --write`               |
-| uses a database link            | write a table or a fake by hand                                                                           |
-| may contain a password or a key | remove it before you commit                                                                               |
-| too many objects                | leave some out with `"dbIgnore": ["PKG_REPORT_.*"]` in `config.json`. What uses them will not compile     |
+| Message                                 | What to do                                                                                                |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| not found or not visible                | the database user of the MCP server has no right to see it. Ask for it, or take it from the DB repository |
+| exists in several schemas               | set `dbSchema` in `config.json`                                                                           |
+| builds SQL at run time                  | tables that appear only in texts are named. Add them with `schema pull <name,name> --write`               |
+| is not readable through this MCP server | complete the file by hand, or name the DDL tool with `dbDdl`                                              |
+| uses a database link                    | write a table or a fake by hand                                                                           |
+| may contain a password or a key         | remove it before you commit                                                                               |
+| too many objects                        | leave some out with `"dbIgnore": ["PKG_REPORT_.*"]` in `config.json`. What uses them will not compile     |
 
 Files that exist are never replaced, so fakes stay. `schema pull <name> --replace --write` takes a new version of one object.
 
@@ -105,6 +110,12 @@ It looks for the one tool of the server that reads and has an argument such as `
     "before": [{ "name": "connect", "args": { "connection_name": "SIT" } }]
   }
 }
+```
+
+`dbDdl` names the tool for DDL and its arguments in the same way:
+
+```json
+{ "dbDdl": { "name": "get_ddl", "type": "object_type", "object": "object_name", "owner": "owner" } }
 ```
 
 ## Hook against writing

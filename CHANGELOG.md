@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-31
+
+### Added
+
+- `schema pull` works with MCP servers that refuse `DBMS_XMLGEN`. It uses the DDL tool of the server for the parts that
+  the dictionary shows only that way. `dbDdl` names this tool when testferry does not find it.
+
+### Fixed
+
+- One object with a name that the server refuses no longer stops `schema pull`.
+- An `initSchema` that the current branch does not have is explained, and `next` leads to `schema pull`.
+
 ## [0.9.0] - 2026-12-31
 
 ### Added
@@ -145,7 +157,8 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/KienNT792/testferry/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/KienNT792/testferry/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/KienNT792/testferry/compare/v0.7.4...v0.8.0
 [0.7.4]: https://github.com/KienNT792/testferry/compare/v0.7.3...v0.7.4
