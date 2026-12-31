@@ -88,7 +88,7 @@ Work
   schema add <a,b> [--write]   copy objects from the DB repository
 
 -p can be left out when there is only one project.
-Exit codes: 0 success, 1 problems found, 2 wrong use or blocked.`;
+Exit codes: 0 success, 1 problems found, 2 wrong use or blocked, 3 a bug in testferry.`;
 
 // Splits the command line. Unknown options are an error, so that a typo is never ignored.
 function parse(argv) {
@@ -150,7 +150,17 @@ async function main(argv) {
   try {
     return (await dispatch(argv)) || 0;
   } catch (e) {
-    if (!(e instanceof UserError)) throw e;
+    if (!(e instanceof UserError)) {
+      // A mistake in testferry itself. Say where, so that it can be reported without internal data.
+      const at = (e.stack || '').split('\n').filter((l) => /[\\/]src[\\/]\w[\w-]*\.js:/.test(l));
+      console.error(`testferry ${version} failed: ${e.message}`);
+      for (const l of at.slice(0, 4))
+        console.error(`  ${l.trim().replace(/\(?(?:file:\/\/)?[^()]*[\\/](src[\\/][^()]*)\)?/, '$1')}`);
+      console.error(
+        'This is a bug in testferry. Report these lines: https://github.com/KienNT792/testferry/issues',
+      );
+      return 3;
+    }
     console.error(`testferry: ${e.message}`);
     return 2;
   }

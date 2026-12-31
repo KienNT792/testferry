@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Java, annotation, attribute, settings } = require('../../src/java');
 const { endpoints } = require('../../src/api');
+const { testPaths } = require('../../src/pairs');
 const { trace } = require('../../src/trace');
 const { shape, members, errors, unfinished } = require('../../src/shape');
 const { javaFolder } = require('../support/workspace');
@@ -69,6 +70,39 @@ test('[REQ-02] keeps class annotations that contain braces', (t) => {
   assert.deepEqual(
     endpoints(java).map((e) => e.path),
     ['/x/y'],
+  );
+});
+
+test('[REQ-02] is not confused by Java names that JavaScript objects have too', (t) => {
+  const dir = javaFolder(t, {
+    'C.java': `@RestController class C {
+      private RestTemplate restTemplate; private JdbcTemplate jdbc; private Helper constructor;
+      @GetMapping("/c") String c() {
+        jdbc.query(toString(), x); constructor.valueOf(1); hasOwnProperty(a);
+        return restTemplate.getForObject(toString(), String.class); }
+    }`,
+    'T.java':
+      'class T { @Test void a() { given().body(toString()).post("/c/" + valueOf(id)); assertEquals(toString(), valueOf(1)); } }',
+  });
+  const java = new Java(dir);
+  assert.deepEqual(trace(java, endpoints(java)[0].method).tables, []);
+  assert.ok(testPaths(dir).includes('/c/{x}{x}'));
+  assert.equal(java.str('toString() + "/a"', java.byName.get('T'), 0, '?'), '?/a');
+});
+
+test('[REQ-02] stops at classes that extend a class with the same name', (t) => {
+  const java = load(t, {
+    'C.java':
+      '@RestController class C extends base.C { private S s; @GetMapping("/c") Dto c() { s.go(); missing(); return null; } }',
+    'S.java': 'class S extends other.S { }',
+    'A.java': 'class A extends B { } class B extends A { }',
+    'Dto.java': 'class Dto extends old.Dto { private String name; }',
+  });
+  trace(java, endpoints(java)[0].method);
+  assert.deepEqual(java.method('A', 'x'), []);
+  assert.deepEqual(
+    members(java, java.byName.get('Dto')).map((m) => m.name),
+    ['name'],
   );
 });
 

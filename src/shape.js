@@ -53,7 +53,7 @@ function members(java, t, depth = 0) {
   }
   const out = [];
   const up = t.kind === 'class' && /\bextends\b/.test(t.head) && java.byName.get(t.supers[0]);
-  if (up && depth < 4) out.push(...members(java, up, depth + 1));
+  if (up && up !== t && depth < 4) out.push(...members(java, up, depth + 1));
   let from = 0;
   for (let i = 0; i < t.level.length; i++) {
     const c = t.level[i];

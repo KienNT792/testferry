@@ -126,8 +126,9 @@ function parseJava(file) {
       head,
       annotations: code.slice(before, m.index),
       line: lineOf(text, m.index),
-      fields: {},
-      constants: {},
+      // Without a prototype: Java code can use names such as toString or constructor.
+      fields: Object.create(null),
+      constants: Object.create(null),
       methods: [],
       open,
       close,
@@ -267,9 +268,11 @@ class Java {
       return v === undefined || depth > 4 ? UNKNOWN : this.text(v, depth + 1);
     });
   }
-  method(typeName, name) {
+  // seen stops at a class that extends another class with the same name from a different package.
+  method(typeName, name, seen = new Set()) {
     const t = this.byName.get(typeName);
-    if (!t) return [];
+    if (!t || seen.has(t)) return [];
+    seen.add(t);
     const own = t.methods.filter((m) => m.name === name && !m.abstract);
     if (own.length) return own;
     const impl = (this.subs.get(typeName) || []).flatMap((s) =>
@@ -279,7 +282,7 @@ class Java {
     const decl = t.methods.filter((m) => m.name === name);
     if (decl.length) return decl;
     for (const s of t.supers) {
-      const r = this.method(s, name);
+      const r = this.method(s, name, seen);
       if (r.length) return r;
     }
     return [];

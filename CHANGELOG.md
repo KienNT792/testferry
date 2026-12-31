@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-31
+
+### Fixed
+
+- `expr.matchAll is not a function` when Java code passes `toString()`, `valueOf(...)` or a similar name without an object.
+- Endless recursion when a class extends a class with the same name from another package.
+
+### Changed
+
+- A bug in testferry prints a short report with the place in the code and exits with 3.
+
 ## [0.7.0] - 2026-12-31
 
 ### Added
@@ -75,7 +86,8 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/KienNT792/testferry/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/KienNT792/testferry/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/KienNT792/testferry/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/KienNT792/testferry/compare/v0.4.0...v0.5.0

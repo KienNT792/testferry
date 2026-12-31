@@ -7,7 +7,7 @@ function trace(java, start) {
   const seen = new Set();
   const flow = [];
   const methods = [];
-  const mode = {};
+  const mode = Object.create(null);
   const use = (n, m) => (mode[n] ||= new Set()).add(m);
   const dep = {
     tables: new Set(),
@@ -145,7 +145,7 @@ function trace(java, start) {
         `${kind} ${(kind === 'RabbitMQ' && args.length > 2 ? args.slice(0, 2) : args.slice(0, 1)).map(val).join(' / ')}, sent in ${t.name}#${m.name}`,
       );
     }
-    const locals = {};
+    const locals = Object.create(null);
     for (const x of `${m.params};${m.skel}`.matchAll(/\b([A-Z]\w*)(?:<[^;()=]*>)?\s+(\w+)\s*(?=[=;,)]|$)/g))
       locals[x[2]] = x[1];
     const fieldType = (name) => {

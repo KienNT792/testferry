@@ -63,3 +63,4 @@ for `node testferry/bin/testferry.js`.
 | 0    | success                                                                              |
 | 1    | testferry works, and found problems: an error in a case, a failed test, open changes |
 | 2    | wrong use, or a call that the hook blocked                                           |
+| 3    | a bug in testferry. Please report the printed lines                                  |
