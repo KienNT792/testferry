@@ -71,6 +71,7 @@ ví dụ và danh sách lỗi thường gặp. Bước 4 đến 6 chỉ tốn c�
 | Đọc kết quả của một build trên Jenkins      | `results <thư mục> --build <số>`             |
 | Kiểm tra Helm chart trước khi chạy trên EKS | `cluster`                                    |
 | Bổ sung Helm chart, Jenkinsfile còn thiếu   | `stack --like <nhánh mẫu>`                   |
+| Lấy DDL, procedure từ SIT cho DB test       | `schema pull`, sau đó `schema pull --write`  |
 | Cập nhật tool từ file zip                   | chạy `update.cmd`                            |
 | Xem hoặc sửa cặp repo                       | `pair`, `pair set <tên> --tests <đường dẫn>` |
 
@@ -96,6 +97,8 @@ Chi tiết: [Tests in Kubernetes](docs/cluster.md), [Setup for Kubernetes](docs/
 
 - `testferry-projects/` chứa dữ liệu nội bộ của bạn. Không commit thư mục này lên repo công khai.
 - `dbquery` chỉ sinh câu `SELECT`, tối đa 5 dòng mỗi bảng, che cột nhạy cảm và chỉ đọc bảng đã được duyệt.
+- `schema pull` dùng MCP server sẵn có trong workspace, chỉ đọc cấu trúc (bảng, khóa, sequence, source), không đọc dòng dữ
+  liệu nào, và cần bạn duyệt một lần.
 - `init --guard` cài hook chặn agent ghi dữ liệu qua MCP server của database. Hook giảm rủi ro nhưng không thay thế
   tài khoản chỉ đọc.
 

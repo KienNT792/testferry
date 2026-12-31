@@ -35,12 +35,13 @@ Run it in `{WS}`: `{CMD} <command>`
 | see coverage, traceability and open risks           | `report -p <project>`                                              |
 | see one table or procedure                          | `schema show <name> [--db] -p <project>`                           |
 | compare the init schema with the DB repository      | `schema audit -p <project>`                                        |
+| get tables and procedures for the test database     | `schema pull -p <project>`, then `guide db`                        |
 | map a service to its component test repository      | `pair`, then `pair add <name> --service <folder> --tests <folder>` |
 | correct such a pair                                 | `pair set <name> --tests <folder>`                                 |
 
 ## Rules
 
-- Change only files under `cases/` and, during setup, `templates/` and `config.json`. Never change `approvals.json`, `pairs.json`, generated files, the init schema or the repositories. `stack write` is the only way to add the Kubernetes setup.
+- Change only files under `cases/` and, during setup, `templates/` and `config.json`. Never change `approvals.json`, `pairs.json`, generated files, the init schema or the repositories. `stack write` is the only way to add the Kubernetes setup, `schema add` and `schema pull` the only ways to add database objects.
 - Never run `pair confirm` yourself. Show the user the folders and the evidence, and let the user run it.
 - Expected code and body come from the old test or the specification. A value taken from the running service is "observed" and only the user can approve it.
 - Send only SQL printed by `dbquery` to a database MCP tool. Never write your own query. Never change data there, even if the tool can: SIT is shared, and test data belongs into the local stack through "seed". If a call is blocked, stop and tell the user.

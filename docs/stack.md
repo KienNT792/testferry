@@ -6,6 +6,7 @@ which parts are needed, asks a person for the values and writes the files.
 
 ```sh
 node testferry/bin/testferry.js stack --like origin/feature/new-setup    # plan
+node testferry/bin/testferry.js schema pull --write                      # tables and procedures, if there are none yet
 node testferry/bin/testferry.js stack fill                               # enter the values
 node testferry/bin/testferry.js stack write                              # write the files
 node testferry/bin/testferry.js cluster                                  # check them
@@ -62,6 +63,19 @@ An existing `Dockerfile` or `Jenkinsfile` of the old approach stays as it is. Th
 | `secret:<name>/<key>`                                               | a value of a Secret that exists in the namespace |
 
 Check this list. testferry sees only the settings in the repository, not those of a configuration server.
+
+## The database
+
+The temporary database needs an init schema. When the repository has none, `stack` says so. Then `schema pull` takes the
+needed tables and procedures from the shared database, see [Database access](database.md#structure-tables-and-procedures).
+
+At its first start the container runs `grants.sql` as an administrator and `init.sql` as the user of the tests. The log
+ends with the result, and `ci/test.sh` copies it into the report:
+
+```text
+INVALID PACKAGE BODY PKG_FEE: PLS-00201: identifier 'PKG_LIMIT' must be declared
+init schema loaded, 0 errors, 1 invalid objects
+```
 
 ## The files
 

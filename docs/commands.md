@@ -40,21 +40,23 @@ for `node testferry/bin/testferry.js`.
 
 ## Work
 
-| Command                                                            | Effect                                                                                          |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `explore [--openapi <file>]`                                       | lists the whole API with its tests, and places that may hide an endpoint                        |
-| `plan`                                                             | lists all endpoints, those with an old test first, smallest first                               |
-| `prep "<METHOD /path>" [--name <case>] [--old <Test,Test#method>]` | writes the work packet and the case file                                                        |
-| `dbquery <case> --where "<TABLE: condition; ...>"`                 | prints masked `SELECT` statements                                                               |
-| `build <case> [--run] [--force]`                                   | generates the files and checks them                                                             |
-| `run <case>`                                                       | compiles, then runs the test twice                                                              |
-| `check [case]`                                                     | checks one case or all, without writing files                                                   |
-| `cluster`                                                          | checks the Helm chart, the Dockerfile and the pipeline scripts that run the tests in Kubernetes |
-| `results <folder> [--build <number>] [--image <tag>]`              | reads the result of a build: JUnit XML or a Serenity report                                     |
-| `gen <case> [--compare] [--force]`                                 | generates the files only, or compares them with existing files                                  |
-| `schema audit`                                                     | compares the init schema with the database repository                                           |
-| `schema show <name> [--db]`                                        | prints one object                                                                               |
-| `schema add <name,name> [--write]`                                 | copies objects from the database repository to the init schema                                  |
+| Command                                                            | Effect                                                                                                                                                             |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `explore [--openapi <file>]`                                       | lists the whole API with its tests, and places that may hide an endpoint                                                                                           |
+| `plan`                                                             | lists all endpoints, those with an old test first, smallest first                                                                                                  |
+| `prep "<METHOD /path>" [--name <case>] [--old <Test,Test#method>]` | writes the work packet and the case file                                                                                                                           |
+| `dbquery <case> --where "<TABLE: condition; ...>"`                 | prints masked `SELECT` statements                                                                                                                                  |
+| `build <case> [--run] [--force]`                                   | generates the files and checks them                                                                                                                                |
+| `run <case>`                                                       | compiles, then runs the test twice                                                                                                                                 |
+| `check [case]`                                                     | checks one case or all, without writing files                                                                                                                      |
+| `cluster`                                                          | checks the Helm chart, the Dockerfile and the pipeline scripts that run the tests in Kubernetes                                                                    |
+| `results <folder> [--build <number>] [--image <tag>]`              | reads the result of a build: JUnit XML or a Serenity report                                                                                                        |
+| `gen <case> [--compare] [--force]`                                 | generates the files only, or compares them with existing files                                                                                                     |
+| `schema audit`                                                     | compares the init schema with the database repository                                                                                                              |
+| `schema show <name> [--db]`                                        | prints one object                                                                                                                                                  |
+| `schema add <name,name> [--write]`                                 | copies objects from the database repository to the init schema                                                                                                     |
+| `schema pull [<name,name>] [--write]`                              | finds the tables and routines that the service needs in the shared database, with their dependencies, and writes them as files, see [Database access](database.md) |
+| `schema pull <name,name> --replace --write`                        | takes a new version of single objects. `--force` allows it on a main branch                                                                                        |
 
 `--force` overwrites files that were edited by hand. `prep` never overwrites a case file.
 

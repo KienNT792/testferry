@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-31
+
+### Added
+
+- `schema pull` finds the tables and routines that the service needs in the shared database, with everything they depend
+  on, and writes them as files. It uses the database MCP server of the workspace, reads structure only, and needs the
+  approval `dbStructure` once.
+- The init schema may be a folder with one file for each object. `init.sql` keeps the order.
+- The database container compiles all objects after loading and names those that stay invalid. `grants.sql` runs as an
+  administrator before.
+
+### Fixed
+
+- `stack` works in a repository that has no init schema yet.
+
 ## [0.8.0] - 2026-12-31
 
 ### Added
@@ -130,7 +145,8 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/KienNT792/testferry/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/KienNT792/testferry/compare/v0.7.4...v0.8.0
 [0.7.4]: https://github.com/KienNT792/testferry/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/KienNT792/testferry/compare/v0.7.2...v0.7.3
