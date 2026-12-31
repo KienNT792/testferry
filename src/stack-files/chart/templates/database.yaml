@@ -22,7 +22,13 @@ spec:
           image: {{ .Values.tests.image }}
           command: [sh, -c]
           args:
-            - cp "{{ .Values.database.schema }}" /schema/init.sql && cp {{ .Values.tests.scripts }}/load-schema.sh /init/ && chmod -R a+rX /schema && chmod a+rx /init/load-schema.sh
+            - |
+              set -e
+              schema="{{ .Values.database.schema }}"
+              if [ -d "$schema" ]; then cp -r "$schema/." /schema/; else cp "$schema" /schema/init.sql; fi
+              cp {{ .Values.tests.scripts }}/load-schema.sh /init/
+              chmod -R a+rwX /schema
+              chmod a+rx /init/load-schema.sh
           volumeMounts:
             - name: schema
               mountPath: /schema

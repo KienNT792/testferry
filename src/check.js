@@ -236,7 +236,10 @@ function check(pr, n) {
     const st = tableState(pr, x);
     if (st.startsWith('MISSING'))
       E(`table ${x} is missing in the init schema. Run: ${pr.cmd(`schema add ${x}`)}`);
-    else if (st === 'NOT FOUND') W(`table ${x} is in neither the init schema nor the DB repository`);
+    else if (st === 'NOT FOUND')
+      W(
+        `table ${x} is in neither the init schema nor the DB repository. To take it from the shared database: ${pr.cmd(`schema pull ${x}`)}`,
+      );
   }
   for (const x of t.written) {
     const c = pr.cfg.cleanedTables || [];
@@ -253,7 +256,10 @@ function check(pr, n) {
     const st = routineState(pr, x);
     if (st.startsWith('MISSING'))
       E(`routine ${x} is missing in the init schema. Run: ${pr.cmd(`schema add ${x}`)}`);
-    else if (st === 'NOT FOUND') W(`routine ${x} is in neither the init schema nor the DB repository`);
+    else if (st === 'NOT FOUND')
+      W(
+        `routine ${x} is in neither the init schema nor the DB repository. To take it from the shared database: ${pr.cmd(`schema pull ${x}`)}`,
+      );
     else if (/FAKE/.test(st) && !ok.fakes.includes(x))
       E(
         `routine ${x} looks FAKE: it uses no table. A person must approve it in ${pr.rel(pr.k('approvals.json'))} ("fakes")`,

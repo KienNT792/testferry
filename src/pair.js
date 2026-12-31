@@ -96,7 +96,7 @@ function createProject(name, p, like) {
   const repo = classify(path.resolve(WS, p.testRepo));
   // Paths of the other project stay only when they exist here too.
   if (!like || !isDir(path.join(repo.dir, cfg.tests))) cfg.tests = guessTests(repo);
-  if (!like || !isFile(path.join(repo.dir, cfg.initSchema))) cfg.initSchema = guessInit(repo);
+  if (!like || !fs.existsSync(path.join(repo.dir, cfg.initSchema))) cfg.initSchema = guessInit(repo);
   const chart = guessChart(repo.dir);
   if (chart) cfg.cluster = { ...(cfg.cluster || {}), chart };
   else delete cfg.cluster;
@@ -105,7 +105,7 @@ function createProject(name, p, like) {
   else for (const [f, t] of Object.entries(SAMPLE_TEMPLATES)) write(path.join(dir, f), t);
   write(
     path.join(dir, 'approvals.json'),
-    `${JSON.stringify({ templates: false, fakes: [], lost: [], observed: [], dbTables: [], ignored: {} }, null, 2)}\n`,
+    `${JSON.stringify({ templates: false, fakes: [], lost: [], observed: [], dbTables: [], dbStructure: false, ignored: {} }, null, 2)}\n`,
   );
 }
 

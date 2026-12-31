@@ -150,4 +150,4 @@ const guarded = (dirs, server) =>
     const f = path.join(d, '.kiro', HOOK);
     return isFile(f) && read(f).includes(JSON.stringify(`@${server}`));
   });
-module.exports = { HOOK, writes, judge, hookFile, hookSettings, guarded, guardCommands };
+module.exports = { HOOK, SQL_KEY, WRITE_TOOL, writes, judge, hookFile, hookSettings, guarded, guardCommands };

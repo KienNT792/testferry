@@ -83,6 +83,10 @@ function links(tabs) {
 }
 // Database MCP servers in the Kiro settings. Reads names and approvals only, never prints commands, arguments or environment.
 function mcpServers(dbMcp) {
+  return mcpEntries(dbMcp).map(({ name, scope, auto }) => ({ name, scope, auto }));
+}
+// With the settings that start a server. They may hold passwords: use them, never print them.
+function mcpEntries(dbMcp) {
   let subs = [];
   try {
     subs = fs
@@ -113,7 +117,7 @@ function mcpServers(dbMcp) {
               `${name} ${[v.command, ...(Array.isArray(v.args) ? v.args : [])].map((x) => path.basename(String(x || ''))).join(' ')}`,
             ))
       )
-        out.push({ name, scope, auto: Array.isArray(v.autoApprove) ? v.autoApprove : [] });
+        out.push({ name, scope, auto: Array.isArray(v.autoApprove) ? v.autoApprove : [], server: v });
   }
   return out;
 }
@@ -206,4 +210,4 @@ const dbCommands = {
     return 0;
   },
 };
-module.exports = { mcpServers, isSensitive, maskSql, conditions, links, dbCommands };
+module.exports = { mcpServers, mcpEntries, isSensitive, maskSql, conditions, links, dbCommands };

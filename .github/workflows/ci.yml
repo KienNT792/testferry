@@ -188,3 +188,5 @@ jobs:
           docker exec -i oracle sqlplus -S -L app/app@//localhost/FREEPDB1 < check.sql | tee result.txt
           grep -q 'ORACLE CHECK PASSED' result.txt
           if grep -Eq 'Jane Roe|5550100' result.txt; then echo 'A sensitive value is not masked'; exit 1; fi
+      - name: Copy a schema through an MCP server and load it again
+        run: node scripts/oracle-pull.js oracle

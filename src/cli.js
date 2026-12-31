@@ -49,7 +49,7 @@ const OPTIONS = {
   stack: ['like=', 'force'],
   results: ['build=', 'image='],
   report: [],
-  schema: ['db', 'write'],
+  schema: ['db', 'write', 'replace', 'force'],
 };
 const WITHOUT_PROJECT = ['init', 'reload', 'update', 'scan', 'pair', 'guide', 'guard'];
 
@@ -101,6 +101,8 @@ Work
   schema audit                 compare the init schema with the DB repository
   schema show <name> [--db]    print one object
   schema add <a,b> [--write]   copy objects from the DB repository
+  schema pull [<a,b>]          find the tables and routines that the service needs in the shared database,
+       [--write] [--replace]   with everything they depend on, and write them as files. Reads structure only
 
 -p can be left out when there is only one project.
 Exit codes: 0 success, 1 problems found, 2 wrong use or blocked, 3 a bug in testferry.`;

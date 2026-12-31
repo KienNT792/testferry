@@ -81,6 +81,8 @@ function scan(root = WS) {
 
 // The SQL file that creates the most objects is probably the init schema.
 function guessInit(repo) {
+  const master = repo.sql.find((f) => path.basename(f) === 'init.sql' && /^@@/m.test(read(f)));
+  if (master) return posix(path.relative(repo.dir, path.dirname(master)));
   const l = repo.sql
     .filter((f) => /\.sql$/i.test(f))
     .map((f) => ({ f, n: (read(f).match(/^\s*CREATE\s/gim) || []).length }))

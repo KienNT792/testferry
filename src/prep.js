@@ -56,7 +56,9 @@ const prepCommands = {
       ].join(', ')}.`,
     );
     if (unknown.length)
-      console.log(`In neither the init schema nor the DB repository: ${unknown.join(', ')}`);
+      console.log(
+        `In neither the init schema nor the DB repository: ${unknown.join(', ')}. To take them from the shared database: ${pr.cmd(`schema pull ${unknown.join(',')}`)}`,
+      );
     showNext(pr, name);
   },
 };

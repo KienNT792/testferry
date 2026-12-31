@@ -107,5 +107,6 @@ function inspectTree(tree) {
 }
 
 const branch = (dir) => (git(dir, 'branch', '--show-current') || '').trim();
+const protectedBranch = (dir) => (/^(master|main|develop|release)$/.test(branch(dir)) ? branch(dir) : '');
 
-module.exports = { folderTree, branchTree, openTree, inspectTree, branch };
+module.exports = { folderTree, branchTree, openTree, inspectTree, protectedBranch };

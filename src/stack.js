@@ -1,12 +1,12 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { PLACEHOLDER, posix, read, isFile, uniq, fail, write } = require('./util');
+const { PLACEHOLDER, posix, read, isFile, uniq, fail, write, walk } = require('./util');
 const { WS, CMD } = require('./paths');
 const { json, hash } = require('./project');
 const { trace } = require('./trace');
 const { repeat, terminal } = require('./pair');
-const { folderTree, openTree, inspectTree, branch } = require('./reference');
+const { folderTree, openTree, inspectTree, protectedBranch } = require('./reference');
 
 // Sets up a component test repository that has no Helm chart and no pipeline yet. A reference, for example a pull
 // request that is not merged, only tells which parts are needed and where to look up a value. testferry copies
@@ -464,6 +464,8 @@ const expand = (v) =>
 const expandAll = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, expand(v)]));
 const size = (cpu, memory) => ({ requests: { cpu, memory } });
 
+const hasSchema = (pr) => Boolean(pr.cfg.initSchema) && !open(pr.cfg.initSchema);
+const schemaPath = (pr) => (hasSchema(pr) ? posix(path.relative(pr.repo, pr.need('initSchema'))) : '');
 function values(pr, s) {
   const p = s.parts;
   const wait = Object.keys(WAIT).filter((k) => p[k]);
@@ -506,7 +508,7 @@ function values(pr, s) {
       user: s.database.user,
       password: s.database.password,
       initFolder: s.database.initFolder,
-      schema: posix(path.relative(pr.repo, pr.need('initSchema'))),
+      schema: schemaPath(pr),
       env: {
         ORACLE_RANDOM_PASSWORD: 'true',
         APP_USER: expand('{dbUser}'),
@@ -645,7 +647,8 @@ const actions = {
       s.service.env = serviceEnv(pr, s);
       s.tests.env = testsEnv(pr, s, ref);
       if (s.parts.database) {
-        const init = read(pr.need('initSchema'));
+        const at = hasSchema(pr) ? pr.need('initSchema') : '';
+        const init = !at ? '' : isFile(at) ? read(at) : walk(at, ['.sql']).map(read).join('\n');
         const sys =
           /^\s*(CREATE\s+USER|ALTER\s+SESSION\s+SET\s+(CONTAINER|CURRENT_SCHEMA)|CONN(ECT)?\s)/im.test(init);
         s.database = { runAs: sys ? 'sys' : 'user' };
@@ -680,6 +683,10 @@ const actions = {
         notes.push(`the build file of the reference also has: ${deps.join(', ')}. Add what the tests need`);
       for (const n of notes) console.log(`WARN    ${n}`);
     }
+    if (s.parts.database && !hasSchema(pr))
+      console.log(
+        `WARN    there is no init schema for the temporary database yet. RUN ${pr.cmd('schema pull')}`,
+      );
     for (const n of missingClasses(pr)) {
       const f = ref && ref.javaClass(n);
       console.log(
@@ -738,15 +745,15 @@ const actions = {
     for (const [k, v] of Object.entries(s.files))
       if (!RULES.folder[0].test(v)) fail(`"files.${k}": "${v}" ${RULES.folder[1]}`);
     if (s.parts.stubs && !TOOLS.includes(s.parts.stubs)) fail(`testferry has files for: ${TOOLS.join(', ')}`);
-    if (
-      s.parts.database &&
-      s.database.initFolder &&
-      posix(path.relative(pr.repo, pr.need('initSchema'))).startsWith('..')
-    )
-      fail('The init schema lies outside the test repository, so it cannot travel in the image of the tests');
-    const on = branch(pr.repo);
-    if (/^(master|main|develop|release)$/.test(on) && !opt.force)
-      fail(`The test repository is on ${on}. Create a branch first, or use --force`);
+    if (s.parts.database && s.database.initFolder) {
+      if (!hasSchema(pr)) fail(`There is no init schema yet. Run: ${pr.cmd('schema pull')}`);
+      if (schemaPath(pr).startsWith('..'))
+        fail(
+          'The init schema lies outside the test repository, so it cannot travel in the image of the tests',
+        );
+    }
+    const on = protectedBranch(pr.repo);
+    if (on && !opt.force) fail(`The test repository is on ${on}. Create a branch first, or use --force`);
     const { groups, files } = generated(pr, s);
     s.written = s.written || {};
     let edited = 0;

@@ -182,6 +182,7 @@ class Project {
       lost: [],
       observed: [],
       dbTables: [],
+      dbStructure: false,
       ignored: {},
       ...(isFile(f) ? json(f) : {}),
     };

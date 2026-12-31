@@ -1,12 +1,15 @@
 'use strict';
-const fs = require('fs');
 const { fail, write } = require('./util');
-const { objName, PLSQL, verdict } = require('./sql');
+const { objName, verdict } = require('./sql');
 const { table, PROGRAM, routineObject } = require('./seed');
+
+const { statement, addObjects } = require('./schema-files');
+const { pull } = require('./pull');
 
 const schemaCommands = {
   schema(pr, args, opt) {
     const [sub, name] = args;
+    if (sub === 'pull') return pull(pr, name, opt);
     if (sub === 'show' && name) {
       const o =
         routineObject(opt.db ? pr.db : pr.init, name.toUpperCase()) ||
@@ -85,22 +88,19 @@ const schemaCommands = {
           });
       }
       if (!add.length) return 0;
-      const text = add.map((o) => (PLSQL.test(o.kind) ? `${o.text}\n/\n` : `${o.text};\n`)).join('\n');
       if (!opt.write) {
         console.log(
-          `${text}\nNothing written. Add --write to append this to ${pr.cfg.initSchema}. ALTER TABLE changes are not included.`,
+          `${add.map(statement).join('\n')}\nNothing written. Add --write to add this to ${pr.cfg.initSchema}. ALTER TABLE changes are not included.`,
         );
         return 0;
       }
-      const f = pr.need('initSchema');
-      const buf = fs.readFileSync(f);
-      const crlf = buf.includes('\r\n');
-      const t = `${buf.length && buf[buf.length - 1] !== 10 ? '\n' : ''}\n${text}`;
-      fs.appendFileSync(f, crlf ? t.replace(/\n/g, '\r\n') : t);
-      console.log(`Added to ${pr.cfg.initSchema}: ${add.map((o) => `${o.kind} ${o.name}`).join(', ')}`);
+      const r = addObjects(pr, add);
+      console.log(`Added to ${r.rel}: ${r.added.join(', ')}`);
       return 0;
     }
-    return fail('Usage: testferry schema show <name> [--db] | audit | add <name,name> [--write]');
+    return fail(
+      'Usage: testferry schema show <name> [--db] | audit | add <name,name> [--write] | pull [<name,name>] [--write]',
+    );
   },
 };
 
