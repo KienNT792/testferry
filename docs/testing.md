@@ -72,6 +72,7 @@ an unknown requirement.
 | REQ-28 | Takes needed tables and routines with their dependencies from a shared database, reads structure only | high   |
 | REQ-29 | Finds the endpoint and all checks of old tests that use helper classes and libraries                  | high   |
 | REQ-30 | Writes what new tests need into the existing repository, and replaces no file or template of the team | high   |
+| REQ-31 | Works with PostgreSQL as with Oracle: schema, test data, queries, base class and Kubernetes setup     | high   |
 
 The CI job `oracle` copies an invented schema through an MCP server, loads the files into an empty schema, copies that one
 too, and compares both results.

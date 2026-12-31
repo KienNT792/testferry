@@ -35,6 +35,7 @@ const ENVIRONMENT = new RegExp(
     'Connection refused|ConnectException|UnknownHost|NoRouteToHost|connect timed out|HttpHostConnect',
     'SocketTimeout|Connection reset|CannotGetJdbcConnection|The Network Adapter could not',
     'ORA-(?:12\\d{3}|0103[34]|01089|17002)|Failed to update metadata|AmqpConnect|RedisConnection',
+    'FATAL: (?:the database system is|sorry, too many clients)|The connection attempt failed',
     'but was:?\\s*<?50[34]\\b',
   ].join('|'),
   'i',

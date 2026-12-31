@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { PLACEHOLDER, posix, read, isDir, isFile, fail, write, walk } = require('./util');
+const { PLACEHOLDER, posix, read, isFile, fail, write, walk } = require('./util');
 const { blankSql, PLSQL } = require('./sql');
 const { WS } = require('./paths');
 const { json } = require('./project');
@@ -26,18 +26,20 @@ const PLACE = {
   'TYPE BODY': '80-bodies',
   TRIGGER: '90-triggers',
 };
-const placeOf = (o) => PLACE[o.kind] || '35-others';
+const POSTGRES_PLACE = { ...PLACE, DOMAIN: '10-types', FUNCTION: '25-routines', PROCEDURE: '70-routines' };
+// "place" is set when the order depends on more than the kind.
+const placeOf = (o) => o.place || (o.postgres ? POSTGRES_PLACE : PLACE)[o.kind] || '35-others';
 // The end of a statement must not become a part of a comment in its last line.
 const statement = (o) => {
   const text = o.text.trim();
-  if (PLSQL.test(o.kind)) return `${text}\n/\n`;
+  if (!o.postgres && PLSQL.test(o.kind)) return `${text}\n/\n`;
   return `${text}${text.split('\n').pop().includes('--') ? '\n' : ''};\n`;
 };
 const fileOf = (o) => `${placeOf(o)}/${o.name}.sql`;
 
 // Files that mention the object of another file in the same folder come after it.
 function sorted(dir, list) {
-  const nameOf = (f) => path.posix.basename(f, '.sql').toUpperCase();
+  const nameOf = (f) => path.posix.basename(f, '.sql').split('.').pop().toUpperCase();
   const words = new Map(
     list.map((f) => [
       f,
@@ -60,18 +62,20 @@ function sorted(dir, list) {
   list.forEach(visit);
   return out;
 }
-function writeMaster(dir) {
+// psql checks the body of a function when it is created, but the tables may come later.
+const POSTGRES_HEAD = 'SET client_min_messages = warning;\nSET check_function_bodies = false;\n';
+function writeMaster(dir, postgres) {
   const list = walk(dir, ['.sql'])
     .map((f) => posix(path.relative(dir, f)))
     .filter((f) => ![MASTER, GRANTS].includes(f))
     .sort((a, b) => (a < b ? -1 : 1));
   write(
     path.join(dir, MASTER),
-    `-- Written by testferry. Starts all files of this folder in the right order. Put own files next to them, they are found.\n${sorted(
+    `-- Written by testferry. Starts all files of this folder in the right order. Put own files next to them, they are found.\n${postgres ? POSTGRES_HEAD : ''}${sorted(
       dir,
       list,
     )
-      .map((f) => `@@${f}\n`)
+      .map((f) => (postgres ? `\\ir '${f}'\n` : `@@${f}\n`))
       .join('')}`,
   );
 }
@@ -91,10 +95,11 @@ function target(pr) {
   return { dir: f, rel: value };
 }
 // Adds objects: { kind, name, text }. Existing files stay, unless "replace" is set.
-function addObjects(pr, objects, { replace = false, grants = [] } = {}) {
+function addObjects(pr, list, { replace = false, grants = [] } = {}) {
   const t = target(pr);
-  const order = objects
-    .slice()
+  const postgres = pr.dialect.key === 'postgres';
+  const order = list
+    .map((o) => ({ ...o, postgres }))
     .sort((a, b) => (placeOf(a) < placeOf(b) ? -1 : placeOf(a) > placeOf(b) ? 1 : 0));
   const out = { ...t, added: [], kept: [] };
   if (t.file) {
@@ -122,7 +127,7 @@ function addObjects(pr, objects, { replace = false, grants = [] } = {}) {
       : ['-- Rights for the temporary database. An administrator runs this file first.'];
     write(f, `${[...old, ...grants.filter((g) => !old.includes(g))].join('\n')}\n`);
   }
-  writeMaster(t.dir);
+  writeMaster(t.dir, postgres);
   if (t.fresh) {
     const own = json(pr.k('config.json'));
     write(pr.k('config.json'), `${JSON.stringify({ ...own, initSchema: t.rel }, null, 2)}\n`);
@@ -131,7 +136,5 @@ function addObjects(pr, objects, { replace = false, grants = [] } = {}) {
   }
   return out;
 }
-const isSchemaFolder = (dir) =>
-  isDir(dir) && isFile(path.join(dir, MASTER)) && /^@@/m.test(read(path.join(dir, MASTER)));
 
-module.exports = { FOLDER, MASTER, GRANTS, statement, sorted, target, addObjects, isSchemaFolder };
+module.exports = { FOLDER, MASTER, GRANTS, statement, sorted, target, addObjects };

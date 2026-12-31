@@ -46,7 +46,7 @@ spec:
             {{- if .Values.database.initFolder }}
             # The port opens before the schema is loaded.
             exec:
-              command: [test, -f, /tmp/schema-loaded]
+              command: {{- toYaml .Values.database.ready | nindent 16 }}
             {{- else }}
             tcpSocket:
               port: {{ .Values.database.port }}

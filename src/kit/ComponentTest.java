@@ -12,7 +12,7 @@ import io.restassured.specification.RequestSpecification;
 
     /** Runs the statements of a data file: first the cleanup, then the new rows. */
     protected static void load(String file) throws Exception {
-        TestData.load(file, env("DB_URL", "jdbc:oracle:thin:@localhost:1521/XEPDB1"), env("DB_USER", "app"), env("DB_PASSWORD", "app"));
+        TestData.load(file, env("DB_URL", "@url@"), env("DB_USER", "app"), env("DB_PASSWORD", "app"));
     }
 
     /** A request to the service under test. */

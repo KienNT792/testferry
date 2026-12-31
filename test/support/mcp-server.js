@@ -27,8 +27,21 @@ const NAME_AT = {
   VIEW_NAMES: 1,
   DELETE_RULES: 3,
 };
+// The rows of a recording of PostgreSQL. Names stand in quotes, numbers of objects do not.
+function recorded(data, kind, sql) {
+  const all = data[kind] || [];
+  if (kind === 'SESSION') return all;
+  const list = [...sql.matchAll(/\bIN \(((?:'[^']*'|\d+)(?:, (?:'[^']*'|\d+))*)\)/g)].map((m) =>
+    m[1].split(', '),
+  );
+  const ids = new Set(list.flat().filter((x) => /^\d/.test(x)));
+  const names = new Set(list.pop().map((x) => x.replace(/'/g, '')));
+  const at = { RELATIONS: 3, ROUTINES: 3, TYPES: 3 }[kind] || 0;
+  return all.filter((r) => (ids.size ? ids.has(r[at]) : names.has(r[1].toUpperCase())));
+}
 function rowsOf(data, sql) {
   const kind = /AS TF_(\w+)/.exec(sql)[1];
+  if (data.postgres) return recorded(data, kind, sql);
   if (kind === 'SESSION') return [[data.session || 'APP', 'ok']];
   if (kind === 'SOURCE') {
     const [, owner, name, type] = /OWNER = '([^']+)' AND NAME = '([^']+)' AND TYPE = '([^']+)'/.exec(sql);
@@ -72,10 +85,10 @@ function query(data, sql) {
   const o = data.options || {};
   if (o.error) return o.error;
   const kind = /AS TF_(\w+)/.exec(sql)[1];
-  const rows = XML[kind] ? toXml(XML[kind], rowsOf(data, sql)) : rowsOf(data, sql);
+  const rows = XML[kind] && !data.postgres ? toXml(XML[kind], rowsOf(data, sql)) : rowsOf(data, sql);
   const pieces = rows.flatMap((r, i) => {
     const text = r.join('\x1f');
-    const n = Math.ceil(text.length / 450);
+    const n = Math.max(1, Math.ceil(text.length / 450));
     return Array.from({ length: n }, (_, p) => [
       i + 1,
       p + 1,

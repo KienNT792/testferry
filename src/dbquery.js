@@ -7,7 +7,8 @@ const { objName, blankSql } = require('./sql');
 const { trace } = require('./trace');
 const { WS } = require('./paths');
 const { json } = require('./project');
-const { routineTables } = require('./seed');
+const { DIALECTS } = require('./dialect');
+const { routineTables, NUMERIC } = require('./seed');
 
 const SENSITIVE =
   /(^|_)(\w*NAME|\w*PHONE\w*|MOBILE\w*|TEL|FAX|\w*E?MAIL\w*|ADDR\w*|STREET|BIRTH\w*|DOB|PASSPORT\w*|CCCD|CMND|CMT|IDENTITY\w*|TAX\w*|CARD\w*|CUSTODY\w*|PASS\w*|PWD|PIN|OTP|SECRET\w*|TOKEN\w*|SIGN\w*|NOTE\w*|REMARK\w*|CONTENT\w*|DESCRIPTION|COMMENT\w*|IP|DEVICE\w*)(_|$)|(ID|ACC|ACCT|ACCOUNT|BANK)_?(NO|NUM|NUMBER|CARD)(_|$)/;
@@ -15,25 +16,30 @@ const isSensitive = (pr, c) => {
   const has = (l) => (l || []).some((x) => new RegExp(x, 'i').test(c.name));
   return !has(pr.cfg.publicColumns) && (SENSITIVE.test(c.name) || has(pr.cfg.sensitiveColumns));
 };
-const isLob = (c) => /LOB|RAW|LONG|XMLTYPE|BFILE|JSON|SDO_/.test(c.type);
+const isLob = (c) => /LOB|RAW|LONG|XML|BFILE|JSON|SDO_|BYTEA|TSVECTOR|GEOMETRY|GEOGRAPHY/.test(c.type);
+const sqlName = (c) => c.sql || c.name;
 // Fake value made in the database: equal inputs give equal outputs, so that keys still match.
-function maskSql(c) {
+function maskSql(c, d = DIALECTS.oracle) {
+  const pg = d.key === 'postgres';
+  const column = sqlName(c);
+  const digest = pg ? `ABS(HASHTEXT(${column}::text)::bigint)` : `ORA_HASH(${column})`;
   const size = /\(\s*(\d+)/.exec(c.type);
   const n = size ? Number(size[1]) : null;
   let v;
+  if (pg && /^(BOOL|UUID|INET|CIDR|MACADDR|INTERVAL|TIME\b)|\]$/.test(c.type)) return `NULL AS ${column}`;
   if (/^(DATE|TIMESTAMP)/.test(c.type)) v = `DATE '1990-01-01'`;
-  else if (/^(NUMBER|INTEGER|FLOAT|DECIMAL|NUMERIC)/.test(c.type)) {
+  else if (NUMERIC.test(c.type)) {
     const m = /\(\s*(\d+)\s*(?:,\s*(\d+))?/.exec(c.type);
-    const d = Math.min(9, m ? Number(m[1]) - Number(m[2] || 0) : 9);
-    v = `MOD(ORA_HASH(${c.name}), ${10 ** Math.max(1, d)})`;
-  } else v = `SUBSTR('T' || ORA_HASH(${c.name}), 1, ${Math.min(n || 11, 11)})`;
-  return `CASE WHEN ${c.name} IS NULL THEN NULL ELSE ${v} END AS ${c.name}`;
+    const digits = Math.min(9, m ? Number(m[1]) - Number(m[2] || 0) : 9);
+    v = `MOD(${digest}, ${10 ** Math.max(1, digits)})`;
+  } else v = `SUBSTR('T' || ${digest}, 1, ${Math.min(n || 11, 11)})`;
+  return `CASE WHEN ${column} IS NULL THEN NULL ELSE ${v} END AS ${column}`;
 }
 function conditions(text) {
   const b = blankSql(text);
   if (
     /--|\/\*/.test(text) ||
-    /\b(INSERT|UPDATE|DELETE|MERGE|DROP|ALTER|CREATE|TRUNCATE|GRANT|REVOKE|BEGIN|EXEC\w*|CALL|COMMIT|INTO|DBMS_\w+|UTL_\w+|SYS)\b/i.test(
+    /\b(INSERT|UPDATE|DELETE|MERGE|DROP|ALTER|CREATE|TRUNCATE|GRANT|REVOKE|BEGIN|EXEC\w*|CALL|COMMIT|INTO|DBMS_\w+|UTL_\w+|SYS|COPY|DO|PG_\w+|LO_\w+|DBLINK\w*|SETVAL|NEXTVAL|SET_CONFIG)\b/i.test(
       b,
     )
   )
@@ -60,6 +66,8 @@ const closeCount = (t) => {
   }
   return d !== 0;
 };
+const words = (name, server) =>
+  `${name} ${[server.command, ...(Array.isArray(server.args) ? server.args : [])].map((x) => path.basename(String(x || ''))).join(' ')}`;
 // Links between tables: foreign keys first, then a column with the same name as a one-column primary key.
 function links(tabs) {
   const out = [];
@@ -82,11 +90,12 @@ function links(tabs) {
   return out;
 }
 // Database MCP servers in the Kiro settings. Reads names and approvals only, never prints commands, arguments or environment.
-function mcpServers(dbMcp) {
-  return mcpEntries(dbMcp).map(({ name, scope, auto }) => ({ name, scope, auto }));
+function mcpServers(dbMcp, dialect) {
+  return mcpEntries(dbMcp, dialect).map(({ name, scope, auto }) => ({ name, scope, auto }));
 }
 // With the settings that start a server. They may hold passwords: use them, never print them.
-function mcpEntries(dbMcp) {
+// With several servers, the name often shows which one leads to a database of this kind.
+function mcpEntries(dbMcp, dialect) {
   let subs = [];
   try {
     subs = fs
@@ -113,13 +122,15 @@ function mcpEntries(dbMcp) {
         !out.some((x) => x.name === name) &&
         (dbMcp
           ? name === dbMcp
-          : /oracle|sqlcl|database|jdbc|(^|[-_ ])(db|sql)([-_ ]|$)/i.test(
-              `${name} ${[v.command, ...(Array.isArray(v.args) ? v.args : [])].map((x) => path.basename(String(x || ''))).join(' ')}`,
-            ))
+          : /database|jdbc|(^|[-_ ])(db|sql)([-_ ]|$)/i.test(words(name, v)) ||
+            Object.values(DIALECTS).some((d) => d.server.test(words(name, v))))
       )
         out.push({ name, scope, auto: Array.isArray(v.autoApprove) ? v.autoApprove : [], server: v });
   }
-  return out;
+  if (!dialect || dbMcp) return out;
+  const own = out.filter((x) => dialect.server.test(words(x.name, x.server)));
+  if (own.length) return own;
+  return out.filter((x) => !Object.values(DIALECTS).some((d) => d.server.test(words(x.name, x.server))));
 }
 const dbCommands = {
   dbquery(pr, args, opt) {
@@ -141,6 +152,10 @@ const dbCommands = {
         fail(`${r.table} is not a table of ${n}. Tables: ${tabs.map((x) => x.name).join(', ')}`);
     const known = new Map(roots.map((r) => [r.table, { where: r.where, how: 'given' }]));
     const ls = links(tabs);
+    const columnNames = (tableName, list) => {
+      const { columns } = tabs.find((x) => x.name === tableName);
+      return list.map((n) => sqlName(columns.find((c) => c.name === n) || { name: n }));
+    };
     for (let more = true; more;) {
       more = false;
       for (const l of ls)
@@ -149,15 +164,18 @@ const dbCommands = {
           [l.parent, l.keys, l.child, l.cols],
         ])
           if (known.has(a) && !known.has(b)) {
-            const w = (c) => (c.length > 1 ? `(${c.join(', ')})` : c[0]);
+            const w = (tableName, c) => {
+              const l = columnNames(tableName, c);
+              return l.length > 1 ? `(${l.join(', ')})` : l[0];
+            };
             known.set(b, {
-              where: `${w(bc)} IN (SELECT ${ac.join(', ')} FROM ${a} WHERE ${known.get(a).where})`,
+              where: `${w(b, bc)} IN (SELECT ${columnNames(a, ac).join(', ')} FROM ${sqlName(tabs.find((x) => x.name === a))} WHERE ${known.get(a).where})`,
               how: `${l.guess ? 'GUESSED by column name' : 'foreign key'} from ${a}`,
             });
             more = true;
           }
     }
-    const mcp = mcpServers(pr.cfg.dbMcp);
+    const mcp = mcpServers(pr.cfg.dbMcp, pr.dialect);
     // A person decides once per table what the agent may see.
     const ok = pr.approvals().dbTables || [];
     const wait = [...known.keys()].filter((x) => !ok.includes(x) && !ok.includes('*'));
@@ -185,15 +203,19 @@ const dbCommands = {
       );
       return 1;
     }
-    const sql = used.map(
-      (x) =>
-        `-- ${x.name}: ${known.get(x.name).how}\nSELECT ${x.columns
-          .filter((c) => !isLob(c))
-          .map((c) => (isSensitive(pr, c) ? maskSql(c) : c.name))
-          .join(
-            ', ',
-          )}\nFROM ${pr.cfg.dbSchema ? `${pr.cfg.dbSchema}.` : ''}${x.name}\nWHERE ${pr.cfg.dbSchema ? known.get(x.name).where.replace(/\bFROM (?=\w)/g, `FROM ${pr.cfg.dbSchema}.`) : known.get(x.name).where}\n  AND ROWNUM <= 5;`,
-    );
+    const schema = pr.cfg.dbSchema ? `${pr.cfg.dbSchema}.` : '';
+    // A name that has a schema already keeps it.
+    const place = (t) => (sqlName(t).includes('.') ? sqlName(t) : `${schema}${sqlName(t)}`);
+    const sql = used.map((x) => {
+      const { where, how } = known.get(x.name);
+      const columns = x.columns
+        .filter((c) => !isLob(c) && !c.computed)
+        .map((c) => (isSensitive(pr, c) ? maskSql(c, pr.dialect) : sqlName(c)));
+      const limit = pr.dialect.key === 'postgres' ? '\nLIMIT 5' : '\n  AND ROWNUM <= 5';
+      return `-- ${x.name}: ${how}\nSELECT ${columns.join(', ')}\nFROM ${place(x)}\nWHERE ${
+        schema ? where.replace(/\bFROM (?=["\w]+ )/g, `FROM ${schema}`) : where
+      }${limit};`;
+    });
     const left = tabs.filter((x) => !known.has(x.name) && !t.writeOnly.includes(x.name)).map((x) => x.name);
     const f = pr.k(`work/${n}.query.sql`);
     write(f, sql.join('\n\n') + '\n');

@@ -1,5 +1,6 @@
 'use strict';
 const { read, isDir, uniq, lineOf, walk } = require('./util');
+const { DIALECTS, written } = require('./dialect');
 
 // Blanks comments and string contents. The result has the same length as the input.
 function blankSql(t, keepStrings) {
@@ -27,6 +28,12 @@ function blankSql(t, keepStrings) {
       e = e < 0 ? t.length : e + 2;
       st(i + 2, e - 1);
       i = e - 1;
+    } else if (/[eE]/.test(t[i]) && t[i + 1] === "'" && !/[\w$#]/.test(t[i - 1] || ' ')) {
+      // E'...' of PostgreSQL, where a backslash protects the next character.
+      let e = i + 2;
+      while (e < t.length && (t[e] !== "'" || t[e + 1] === "'")) e += t[e] === "'" || t[e] === '\\' ? 2 : 1;
+      st(i + 2, e);
+      i = e;
     } else if (t[i] === "'") {
       let e = i + 1;
       while (e < t.length && (t[e] !== "'" || t[e + 1] === "'")) e += t[e] === "'" ? 2 : 1;
@@ -60,25 +67,55 @@ function splitTop(raw, blank) {
   return out.filter((x) => x[1]);
 }
 const CREATE =
-  /\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:(?:NON)?EDITIONABLE\s+)?(?:(?:GLOBAL|PRIVATE)\s+TEMPORARY\s+|PUBLIC\s+|UNIQUE\s+|BITMAP\s+|FORCE\s+|MATERIALIZED\s+)*(TABLE|VIEW|SEQUENCE|INDEX|SYNONYM|PROCEDURE|FUNCTION|TRIGGER|PACKAGE\s+BODY|PACKAGE|TYPE\s+BODY|TYPE)\s+((?:"[^"]+"|[\w$#]+)(?:\s*\.\s*(?:"[^"]+"|[\w$#]+))?)/gi;
+  /\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:(?:NON)?EDITIONABLE\s+)?(?:(?:GLOBAL\s+|PRIVATE\s+|LOCAL\s+)?TEMP(?:ORARY)?\s+|UNLOGGED\s+|RECURSIVE\s+|CONSTRAINT\s+|PUBLIC\s+|UNIQUE\s+|BITMAP\s+|FORCE\s+|MATERIALIZED\s+)*(TABLE|VIEW|SEQUENCE|INDEX|SYNONYM|PROCEDURE|FUNCTION|TRIGGER|PACKAGE\s+BODY|PACKAGE|TYPE\s+BODY|TYPE|DOMAIN)\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?((?:"[^"]+"|[\w$#]+)(?:\s*\.\s*(?:"[^"]+"|[\w$#]+))?)/gi;
 const PLSQL = /^(PROCEDURE|FUNCTION|TRIGGER|PACKAGE|TYPE)/;
 
-function addColumn(tab, raw, blank) {
+// The end of a statement of PostgreSQL: the next ";" outside of a body between $$ marks.
+function endOfStatement(s, from) {
+  const mark = /(?<![\w$])\$(?:[A-Za-z_]\w*)?\$|;/g;
+  mark.lastIndex = from;
+  for (let m = mark.exec(s); m; m = mark.exec(s)) {
+    if (m[0] === ';') {
+      const atomic = /\bBEGIN\s+ATOMIC\b/i.test(s.slice(from, m.index));
+      if (!atomic) return m.index;
+      const end = /^\s*END\s*(?=;)/gim;
+      end.lastIndex = m.index;
+      const e = end.exec(s);
+      return e ? e.index + e[0].length : s.length;
+    }
+    const close = s.indexOf(m[0], m.index + m[0].length);
+    if (close === -1) return s.length;
+    mark.lastIndex = close + m[0].length;
+  }
+  return s.length;
+}
+// The code of a routine of PostgreSQL without its header, or nothing for other texts.
+const bodyOf = (text) => (/(?<![\w$])(\$(?:[A-Za-z_]\w*)?\$)([\s\S]*)\1/.exec(text) || [])[2];
+
+const WORDS = 'DEFAULT|NOT|NULL|CONSTRAINT|PRIMARY|UNIQUE|REFERENCES|GENERATED|ENABLE|CHECK';
+const ORACLE_TYPE = new RegExp(`^[A-Z][\\w ]*?(?:\\s*\\([^)]*\\))?(?=\\s+(?:${WORDS})\\b|\\s*$)`, 'i');
+// For example "character varying(20)", "timestamp(3) without time zone", "text[]" or "billing.order_status".
+const POSTGRES_TYPE = new RegExp(
+  `^["A-Z_][\\w ."]*?(?:\\s*\\([^)]*\\))?(?:\\s+WITH(?:OUT)?\\s+TIME\\s+ZONE)?(?:\\s*\\[\\d*\\])*(?=\\s+(?:${WORDS}|COLLATE|STORAGE|COMPRESSION)\\b|\\s*$)`,
+  'i',
+);
+function addColumn(tab, raw, blank, d = DIALECTS.oracle) {
   const m = /^("[^"]+"|[\w$#]+)\s*([\s\S]*)$/.exec(raw);
   if (!m) return;
   const b = blank.slice(blank.length - m[2].length);
-  const type =
-    (/^[A-Z][\w ]*?(?:\s*\([^)]*\))?(?=\s+(?:DEFAULT|NOT|NULL|CONSTRAINT|PRIMARY|UNIQUE|REFERENCES|GENERATED|ENABLE|CHECK)\b|\s*$)/i.exec(
-      b,
-    ) || [b.split(/\s+/)[0]])[0]
-      .trim()
-      .toUpperCase();
+  const pg = d.key === 'postgres';
+  const type = ((pg ? POSTGRES_TYPE : ORACLE_TYPE).exec(b) || [b.split(/\s+/)[0]])[0].trim().toUpperCase();
+  const serial = pg && /^(SMALL|BIG)?SERIAL/.test(type);
   const col = {
     name: objName(m[1]),
+    sql: written(d, m[1]),
     type,
-    notNull: /\bNOT\s+NULL\b|\bPRIMARY\s+KEY\b/i.test(b),
-    auto: /\bDEFAULT\b|\bGENERATED\b/i.test(b),
+    notNull: serial || /\bNOT\s+NULL\b|\bPRIMARY\s+KEY\b/i.test(b),
+    // The database computes the value, so no row may hold one.
+    computed: /\bGENERATED\s+ALWAYS\s+AS\s*\(/i.test(b),
+    auto: serial || /\bDEFAULT\b|\bGENERATED\b/i.test(b),
   };
+  if (pg && /\bGENERATED\s+ALWAYS\s+AS\s+IDENTITY\b/i.test(b)) col.always = true;
   tab.columns = tab.columns.filter((c) => c.name !== col.name).concat(col);
   if (/\bPRIMARY\s+KEY\b/i.test(b)) tab.pk = [col.name];
   const r = /\bREFERENCES\s+([\w$#."]+)/i.exec(raw);
@@ -91,9 +128,36 @@ function addConstraint(tab, raw) {
   m = /FOREIGN\s+KEY\s*\(([^)]*)\)\s*REFERENCES\s+([\w$#."]+)/i.exec(raw);
   if (m) tab.fks.push({ columns: list(m[1]), table: objName(m[2]) });
 }
-const isConstraint = (b) => /^(CONSTRAINT|PRIMARY\s+KEY|FOREIGN\s+KEY|UNIQUE|CHECK|SUPPLEMENTAL)\b/i.test(b);
+const isConstraint = (b) =>
+  /^(CONSTRAINT|PRIMARY\s+KEY|FOREIGN\s+KEY|UNIQUE|CHECK|SUPPLEMENTAL|EXCLUDE\s*(?:USING|\()|LIKE\s)\b/i.test(
+    b,
+  );
+// Changes of an existing table in a migration, as far as they matter for a row.
+function alterColumn(tab, raw, b) {
+  const m = /^(ALTER|DROP)\s+(?:COLUMN\s+)?(?:IF\s+EXISTS\s+)?("[^"]+"|[\w$]+)\s*/i.exec(raw);
+  if (!m || /^(CONSTRAINT)$/i.test(m[2])) return;
+  const name = objName(m[2]);
+  if (/^DROP/i.test(m[1])) {
+    tab.columns = tab.columns.filter((c) => c.name !== name);
+    return;
+  }
+  const c = tab.columns.find((x) => x.name === name);
+  const rest = b.slice(m[0].length);
+  if (!c) return;
+  if (/^SET\s+NOT\s+NULL/i.test(rest)) c.notNull = true;
+  else if (/^DROP\s+NOT\s+NULL/i.test(rest)) c.notNull = false;
+  else if (/^(SET\s+DEFAULT|ADD\s+GENERATED)\b/i.test(rest)) {
+    c.auto = true;
+    if (/\bGENERATED\s+ALWAYS\b/i.test(rest)) c.always = true;
+  } else if (/^DROP\s+DEFAULT\b/i.test(rest)) c.auto = false;
+  else {
+    const type = /^(?:SET\s+DATA\s+)?TYPE\s+([\s\S]+?)(?:\s+(?:USING|COLLATE)\b|$)/i.exec(rest);
+    if (type) c.type = type[1].trim().toUpperCase();
+  }
+}
 
-function parseSql(text, file, objects = []) {
+function parseSql(text, file, objects = [], d = DIALECTS.oracle) {
+  const pg = d.key === 'postgres';
   const s = blankSql(text);
   const clean = blankSql(text, true);
   let last = 0;
@@ -103,7 +167,8 @@ function parseSql(text, file, objects = []) {
     const kind = m[1].toUpperCase().replace(/\s+/g, ' ');
     const from = m.index + m[0].length;
     let end;
-    if (PLSQL.test(kind)) {
+    if (pg) end = endOfStatement(s, from);
+    else if (PLSQL.test(kind)) {
       const slash = /^[ \t]*\/[ \t]*$/gm;
       slash.lastIndex = from;
       const x = slash.exec(s);
@@ -116,11 +181,12 @@ function parseSql(text, file, objects = []) {
       if (end < 0) end = text.length;
     }
     last = end;
+    const raw = text.slice(m.index, from).match(/((?:"[^"]+"|[\w$#]+)(?:\s*\.\s*(?:"[^"]+"|[\w$#]+))?)$/)[1];
     const o = {
       kind,
-      name: objName(
-        text.slice(m.index, from).match(/((?:"[^"]+"|[\w$#]+)(?:\s*\.\s*(?:"[^"]+"|[\w$#]+))?)$/)[1],
-      ),
+      name: objName(raw),
+      // In Oracle the objects of all owners land in one schema.
+      sql: pg ? written(d, raw) : written(d, raw).replace(/^(?:"[^"]*"|[^."]+)\.(?=.)/, ''),
       file,
       line: lineOf(text, m.index),
       text: text.slice(m.index, end).trim(),
@@ -129,14 +195,30 @@ function parseSql(text, file, objects = []) {
     if (kind === 'TABLE') {
       Object.assign(o, { columns: [], pk: [], fks: [] });
       const p = s.indexOf('(', from);
-      if (p !== -1 && p < end && !/\bAS\s*$/i.test(s.slice(from, p))) {
+      if (p !== -1 && p < end && !/\bAS\s*$|\bPARTITION\s+OF\b/i.test(s.slice(from, p))) {
         const q = closeParen(s, p);
         for (const [raw, b] of splitTop(clean.slice(p + 1, q), s.slice(p + 1, q)))
-          isConstraint(b) ? addConstraint(o, raw) : addColumn(o, raw, b);
+          isConstraint(b) ? addConstraint(o, raw) : addColumn(o, raw, b, d);
       }
     }
     objects.push(o);
   });
+  if (pg) {
+    for (const m of s.matchAll(
+      /\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?((?:"[^"]+"|[\w$]+)(?:\.(?:"[^"]+"|[\w$]+))?)\s*\*?\s+((?:ADD|ALTER|DROP)\s+[^;]*)/gi,
+    )) {
+      const tab = objects.filter((o) => o.kind === 'TABLE' && o.name === objName(m[1])).pop();
+      if (!tab) continue;
+      const a = m.index + m[0].length - m[2].length;
+      for (const [raw, b] of splitTop(clean.slice(a, a + m[2].length), m[2])) {
+        const add = /^ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?/i.exec(b);
+        if (!add) alterColumn(tab, raw, b);
+        else if (isConstraint(b.slice(add[0].length))) addConstraint(tab, raw.slice(add[0].length));
+        else addColumn(tab, raw.slice(add[0].length), b.slice(add[0].length), d);
+      }
+    }
+    return objects;
+  }
   for (const m of s.matchAll(
     /\bALTER\s+TABLE\s+((?:"[^"]+"|[\w$#]+)(?:\.(?:"[^"]+"|[\w$#]+))?)\s+ADD\s+([^;]*)/gi,
   )) {
@@ -159,7 +241,11 @@ function parseSql(text, file, objects = []) {
 const RESERVED = /^(DUAL|SELECT|TABLE|SET|VALUES|WHERE|THE|LATERAL|ONLY|XMLTABLE|JSON_TABLE|UNNEST)$/;
 // Tables named in a SQL text. Local names from WITH are left out.
 function sqlTables(sql) {
-  const s = blankSql(sql);
+  // "FROM" inside of a function names no table.
+  const s = blankSql(sql).replace(
+    /\b(EXTRACT\s*\(\s*\w+\s+|TRIM\s*\([^()]*\s+|\bIS\s+(?:NOT\s+)?DISTINCT\s+)FROM\b/gi,
+    (m, head) => `${head}    `,
+  );
   const ctes = new Set(
     [...s.matchAll(/(?:\bWITH|,)\s+([\w$#]+)\s*(?:\([^)]*\)\s*)?AS\s*\(/gi)].map((m) => m[1].toUpperCase()),
   );
@@ -171,6 +257,8 @@ function sqlTables(sql) {
       'gi',
     ),
   )) {
+    // A function that returns rows, for example generate_series(1, 5).
+    if (/^(FROM|JOIN)/i.test(m[0]) && /^\s*\(/.test(s.slice(m.index + m[0].length))) continue;
     out.push(objName(m[1]));
     if (/^FROM/i.test(m[0]))
       for (const x of m[2].matchAll(new RegExp(`,\\s*${id}`, 'g'))) out.push(objName(x[1]));
@@ -215,9 +303,9 @@ class Schema {
   }
 }
 const SQL_EXT = ['.sql', '.prc', '.fnc', '.pks', '.pkb', '.pck', '.tab', '.ddl', '.vw', '.trg', '.plsql'];
-function loadSchema(target) {
+function loadSchema(target, d) {
   const objects = [];
-  for (const f of isDir(target) ? walk(target, SQL_EXT) : [target]) parseSql(read(f), f, objects);
+  for (const f of isDir(target) ? walk(target, SQL_EXT) : [target]) parseSql(read(f), f, objects, d);
   return new Schema(objects);
 }
 function parameters(o) {
@@ -230,13 +318,17 @@ function parameters(o) {
 function verdict(o, db) {
   const ref = db.find(o.name, o.kind);
   if (ref && normSql(ref.text) === normSql(o.text)) return 'SAME';
+  // PostgreSQL writes the header of a routine in its own way. The code between the marks stays as it was.
+  if (ref && bodyOf(ref.text) && bodyOf(o.text) && normSql(bodyOf(ref.text)) === normSql(bodyOf(o.text)))
+    return 'SAME';
   if (!/^(PROCEDURE|FUNCTION|PACKAGE BODY)$/.test(o.kind)) return ref ? 'DIFFERENT' : 'NOT IN DB';
-  if (!sqlTables(o.text).length && !/\bEXECUTE\s+IMMEDIATE\b/i.test(o.blank)) return 'FAKE?';
+  if (!sqlTables(o.text).length && !/\bEXECUTE\s+(IMMEDIATE|FORMAT\b|['\w])/i.test(o.blank)) return 'FAKE?';
   return ref ? 'DIFFERENT' : 'NOT IN DB';
 }
 
 module.exports = {
   blankSql,
+  bodyOf,
   objName,
   closeParen,
   splitTop,

@@ -36,7 +36,8 @@ const openTree = (repo, ws, like) =>
 
 const comment = (l) => /^\s*(#(?!!)|\/\/|\*|<!--|\{\{-?\s*\/\*)/.test(l);
 const PARTS = {
-  database: /oracle/i,
+  oracle: /oracle/i,
+  postgres: /postgres/i,
   redis: /redis/i,
   kafka: /kafka/i,
   rabbitmq: /rabbit/i,
@@ -47,7 +48,8 @@ const PARTS = {
 };
 const COMMON = ['Deployment', 'StatefulSet', 'Service', 'ConfigMap', 'Job', 'Pod', 'List'];
 
-function inspectTree(tree) {
+// "main" is the database that the tests need: "oracle" or "postgres".
+function inspectTree(tree, main = 'oracle') {
   const setup = tree.list
     .filter((f) => SETUP.test(f) && !/(^|\/)(node_modules|target)\//.test(f))
     .map((f) => ({ f, lines: tree.read(f).split('\n') }));
@@ -78,6 +80,7 @@ function inspectTree(tree) {
   for (const [k, re] of Object.entries(PARTS))
     at[k] =
       find(new RegExp(`(image|repository)["']?\\s*:.*(${re.source})`, 'i'), deploys) || find(re, deploys);
+  at.database = at[main];
   const kinds = uniq(
     setup
       .filter((x) => deploys(x.f))

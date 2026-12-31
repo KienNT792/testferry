@@ -1,0 +1,244 @@
+{
+  "postgres": true,
+  "SESSION": [["ok", "shop", "shop,public", "160016"]],
+  "RELATIONS": [
+    ["shop", "account", "rel", "17846", "r", ""],
+    ["shop", "customer_order", "rel", "17862", "p", ""],
+    ["shop", "fee_work", "rel", "17913", "r", ""],
+    ["shop", "order_audit", "rel", "17890", "r", ""],
+    ["shop", "seq_audit", "rel", "17809", "S", ""],
+    ["shop", "city", "rel", "17827", "r", ""],
+    ["Odd Name", "Mixed Case", "rel", "17908", "r", ""],
+    ["shop", "fee_totals", "rel", "17904", "m", ""],
+    ["shop", "city_id_seq", "rel", "17826", "S", ""],
+    ["shop", "region", "rel", "17813", "r", ""],
+    ["shop", "fee_rule", "rel", "17900", "v", ""],
+    ["rates", "active_rates", "rel", "17896", "v", ""],
+    ["rates", "seq_region", "rel", "17810", "S", ""],
+    ["rates", "rate_list", "rel", "17802", "r", ""]
+  ],
+  "ROUTINES": [
+    ["shop", "calc_fee", "proc", "17925", "f", ""],
+    ["shop", "prc_cancel_order", "proc", "17926", "p", ""],
+    ["shop", "normal_name", "proc", "17811", "f", ""],
+    ["shop", "write_audit", "proc", "17918", "f", ""],
+    ["shop", "rate_of", "proc", "17923", "f", ""],
+    ["shop", "rate_of", "proc", "17924", "f", ""],
+    ["shop", "new_code", "proc", "17812", "f", ""],
+    ["rates", "uuid_generate_v4", "proc", "17784", "f", "uuid-ossp"]
+  ],
+  "REFERENCES": [
+    ["17846", "proc", "17811", "index"],
+    ["17846", "rel", "17827", "parent"],
+    ["17846", "type", "16", "type"],
+    ["17846", "type", "17", "type"],
+    ["17846", "type", "20", "type"],
+    ["17846", "type", "23", "type"],
+    ["17846", "type", "25", "type"],
+    ["17846", "type", "1043", "type"],
+    ["17846", "type", "1184", "type"],
+    ["17846", "type", "1186", "type"],
+    ["17846", "type", "3802", "type"],
+    ["17846", "type", "17798", "type"],
+    ["17862", "proc", "17918", "trigger"],
+    ["17862", "rel", "17846", "parent"],
+    ["17862", "type", "20", "type"],
+    ["17862", "type", "23", "type"],
+    ["17862", "type", "1043", "type"],
+    ["17862", "type", "1082", "type"],
+    ["17862", "type", "1184", "type"],
+    ["17862", "type", "1700", "type"],
+    ["17862", "type", "17787", "default"],
+    ["17862", "type", "17787", "type"],
+    ["17890", "rel", "17809", "default"],
+    ["17890", "type", "20", "type"],
+    ["17890", "type", "1043", "type"],
+    ["17913", "type", "23", "type"],
+    ["17827", "rel", "17813", "parent"],
+    ["17827", "rel", "17826", "default"],
+    ["17827", "type", "23", "type"],
+    ["17827", "type", "25", "type"],
+    ["17904", "rel", "17862", "view"],
+    ["17904", "type", "20", "type"],
+    ["17904", "type", "17787", "type"],
+    ["17908", "type", "23", "type"],
+    ["17813", "proc", "17811", "check"],
+    ["17813", "proc", "17812", "default"],
+    ["17813", "rel", "17810", "default"],
+    ["17813", "rel", "17827", "parent"],
+    ["17813", "type", "23", "type"],
+    ["17813", "type", "25", "type"],
+    ["17813", "type", "1043", "type"],
+    ["17900", "rel", "17896", "view"],
+    ["17900", "type", "1043", "type"],
+    ["17900", "type", "17794", "type"],
+    ["17896", "rel", "17802", "view"],
+    ["17896", "type", "17671", "type"],
+    ["17896", "type", "17794", "type"],
+    ["17802", "type", "17671", "type"],
+    ["17802", "type", "17794", "type"]
+  ],
+  "ROUTINE_TEXTS": [
+    [
+      "17925",
+      "plpgsql",
+      "0",
+      "1043,1700",
+      "CREATE OR REPLACE FUNCTION shop.calc_fee(p_tier character varying, p_price numeric)\n RETURNS numeric\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  v_rate numeric;\n  v_odd \"Odd Name\".\"Mixed Case\"%ROWTYPE;\n  v_text text := 'Phí; giá \"$$\" -- no comment';\nBEGIN\n  CREATE TEMP TABLE IF NOT EXISTS tmp_fee (n int);\n  INSERT INTO tmp_fee SELECT count(*) FROM fee_totals;\n  SELECT rate_of(p_tier) INTO v_rate;\n  IF v_rate IS NULL THEN\n    EXECUTE 'DELETE FROM fee_work WHERE id = 1';\n  END IF;\n  RETURN round(p_price * extract(day FROM interval '1 day') * v_rate, 2);\nEND;\n$function$\n"
+    ],
+    [
+      "17926",
+      "sql",
+      "1",
+      "20,2278",
+      "CREATE OR REPLACE PROCEDURE shop.prc_cancel_order(IN p_id bigint)\n LANGUAGE sql\nBEGIN ATOMIC\n UPDATE customer_order SET status = 'DONE'::order_status\n   WHERE (customer_order.id = prc_cancel_order.p_id);\n DELETE FROM order_audit\n   WHERE (order_audit.order_id = prc_cancel_order.p_id);\nEND\n"
+    ],
+    [
+      "17811",
+      "sql",
+      "0",
+      "25",
+      "CREATE OR REPLACE FUNCTION shop.normal_name(text)\n RETURNS text\n LANGUAGE sql\n IMMUTABLE\nAS $function$SELECT upper(trim($1))$function$\n"
+    ],
+    [
+      "17918",
+      "plpgsql",
+      "0",
+      "2279",
+      "CREATE OR REPLACE FUNCTION shop.write_audit()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  INSERT INTO order_audit (order_id, created_by) VALUES (NEW.id, 'trigger');\n  RETURN NEW;\nEND $function$\n"
+    ],
+    [
+      "17923",
+      "sql",
+      "1",
+      "1700,17848",
+      "CREATE OR REPLACE FUNCTION shop.rate_of(a account)\n RETURNS numeric\n LANGUAGE sql\n STABLE\nAS $function$ SELECT rate FROM fee_rule WHERE tier = a.tier $function$\n"
+    ],
+    [
+      "17924",
+      "sql",
+      "0",
+      "1043,1700",
+      "CREATE OR REPLACE FUNCTION shop.rate_of(p_tier character varying)\n RETURNS numeric\n LANGUAGE sql\n STABLE\nAS $function$ SELECT rate FROM fee_rule WHERE tier = p_tier $function$\n"
+    ],
+    [
+      "17812",
+      "sql",
+      "0",
+      "25",
+      "CREATE OR REPLACE FUNCTION shop.new_code()\n RETURNS text\n LANGUAGE sql\nAS $function$ SELECT 'N' || rates.uuid_generate_v4()::text $function$\n"
+    ]
+  ],
+  "TYPES": [
+    ["shop", "money_line", "type", "17798", "c", ""],
+    ["shop", "order_status", "type", "17787", "e", ""],
+    ["shop", "account", "type", "17848", "rel 17846", ""],
+    ["rates", "percent", "type", "17794", "d", ""],
+    ["public", "citext", "type", "17671", "b", "citext"]
+  ],
+  "TYPE_REFERENCES": [
+    ["17798", "type", "1043"],
+    ["17798", "type", "1700"],
+    ["17794", "type", "1700"]
+  ],
+  "TYPE_TEXTS": [
+    ["17787", "e", "'PENDING', 'DONE', 'it''s odd'"],
+    ["17794", "d", "numeric(9,6) DEFAULT 0 CONSTRAINT percent_check CHECK ((VALUE >= (0)::numeric))"],
+    ["17798", "c", "code character varying(10), amount numeric"]
+  ],
+  "SEQUENCES": [
+    ["17809", "bigint", "5000", "1", "1", "9223372036854775807", "50", "false"],
+    ["17810", "bigint", "10", "10", "10", "90", "1", "true"],
+    ["17826", "integer", "1", "1", "1", "2147483647", "1", "false"]
+  ],
+  "COLUMNS": [
+    ["17802", "code", "citext", "true", "", "", "", ""],
+    ["17802", "rate", "rates.percent", "true", "", "", "", ""],
+    ["17813", "id", "integer", "true", "", "", "", "nextval('rates.seq_region'::regclass)"],
+    ["17813", "code", "text", "true", "", "", "", "new_code()"],
+    ["17813", "comment", "character varying(20)", "false", "", "", "", "'it''s; new'::character varying"],
+    ["17813", "order", "integer", "false", "", "", "", ""],
+    ["17813", "Main City", "integer", "false", "", "", "", ""],
+    ["17827", "id", "integer", "true", "", "", "", "nextval('city_id_seq'::regclass)"],
+    ["17827", "region_id", "integer", "true", "", "", "", ""],
+    ["17827", "name", "text", "false", "", "", "pg_catalog.\"C\"", ""],
+    ["17827", "upper_name", "text", "false", "", "s", "", "upper(name)"],
+    ["17846", "id", "bigint", "true", "", "", "", ""],
+    ["17846", "tier", "character varying(10)", "true", "", "", "", ""],
+    ["17846", "owner_name", "character varying(100)", "false", "", "", "", ""],
+    ["17846", "phone_number", "character varying(15)", "false", "", "", "", ""],
+    ["17846", "city_id", "integer", "false", "", "", "", ""],
+    ["17846", "active", "boolean", "true", "", "", "", "true"],
+    ["17846", "tags", "text[]", "false", "", "", "", ""],
+    ["17846", "details", "jsonb", "false", "", "", "", ""],
+    ["17846", "displayName", "text", "false", "", "", "", ""],
+    ["17846", "lines", "money_line[]", "false", "", "", "", ""],
+    ["17846", "key_hash", "bytea", "false", "", "", "", ""],
+    ["17846", "since", "timestamp(3) with time zone", "false", "", "", "", ""],
+    ["17846", "waits", "interval", "false", "", "", "", ""],
+    ["17862", "id", "bigint", "true", "a", "", "", ""],
+    ["17862", "account_id", "bigint", "true", "", "", "", ""],
+    ["17862", "symbol", "character varying(10)", "true", "", "", "", ""],
+    ["17862", "status", "order_status", "true", "", "", "", "'PENDING'::order_status"],
+    ["17862", "quantity", "integer", "true", "", "", "", ""],
+    ["17862", "fee", "numeric(18,2)", "false", "", "", "", ""],
+    ["17862", "trade_date", "date", "true", "", "", "", ""],
+    ["17862", "created_at", "timestamp(3) with time zone", "false", "", "", "", "now()"],
+    ["17862", "channel", "character varying(5)", "false", "", "", "", "'WEB'::character varying"],
+    ["17862", "total", "numeric", "false", "", "s", "", "((quantity)::numeric * 1.5)"],
+    ["17890", "id", "bigint", "true", "", "", "", "nextval('seq_audit'::regclass)"],
+    ["17890", "order_id", "bigint", "true", "", "", "", ""],
+    ["17890", "created_by", "character varying(50)", "false", "", "", "", ""],
+    ["17908", "select", "integer", "true", "", "", "", ""],
+    ["17913", "id", "integer", "true", "", "", "", ""]
+  ],
+  "CONSTRAINTS": [
+    ["17802", "rate_list_pkey", "p", "0", "PRIMARY KEY (code)"],
+    ["17813", "region_pkey", "p", "0", "PRIMARY KEY (id)"],
+    ["17813", "uq_region", "u", "0", "UNIQUE (code)"],
+    ["17813", "ck_region", "c", "0", "CHECK (((normal_name(code) <> ''::text) AND (id > 0)))"],
+    ["17813", "fk_region_city", "f", "17827", "FOREIGN KEY (\"Main City\") REFERENCES city(id) DEFERRABLE"],
+    ["17827", "city_pkey", "p", "0", "PRIMARY KEY (id)"],
+    [
+      "17827",
+      "city_region_id_fkey",
+      "f",
+      "17813",
+      "FOREIGN KEY (region_id) REFERENCES region(id) ON DELETE CASCADE"
+    ],
+    ["17846", "account_pkey", "p", "0", "PRIMARY KEY (id)"],
+    ["17846", "account_city_id_fkey", "f", "17827", "FOREIGN KEY (city_id) REFERENCES city(id)"],
+    ["17862", "customer_order_pkey", "p", "0", "PRIMARY KEY (id, trade_date)"],
+    [
+      "17862",
+      "customer_order_account_id_fkey",
+      "f",
+      "17846",
+      "FOREIGN KEY (account_id) REFERENCES account(id)"
+    ],
+    ["17890", "order_audit_pkey", "p", "0", "PRIMARY KEY (id)"],
+    ["17908", "Mixed Case_pkey", "p", "0", "PRIMARY KEY (\"select\")"],
+    ["17913", "fee_work_pkey", "p", "0", "PRIMARY KEY (id)"]
+  ],
+  "INDEXES": [
+    [
+      "17846",
+      "CREATE UNIQUE INDEX ux_account_owner ON shop.account USING btree (normal_name((owner_name)::text), tier) WHERE active"
+    ]
+  ],
+  "VIEWS": [
+    [
+      "17896",
+      " SELECT code AS tier,\n    rate\n   FROM rates.rate_list\n  WHERE ((rate)::numeric > (0)::numeric);"
+    ],
+    ["17900", " SELECT (tier)::character varying AS tier,\n    rate\n   FROM rates.active_rates;"],
+    ["17904", " SELECT status,\n    count(*) AS n\n   FROM customer_order\n  GROUP BY status;"]
+  ],
+  "TRIGGERS": [
+    [
+      "17862",
+      "trg_order",
+      "CREATE TRIGGER trg_order AFTER INSERT ON shop.customer_order FOR EACH ROW EXECUTE FUNCTION write_audit()"
+    ]
+  ]
+}

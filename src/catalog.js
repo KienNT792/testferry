@@ -46,15 +46,22 @@ class Catalog {
     this.notes = [];
     this.texts = new Map();
   }
+  // Differs between the databases.
+  text(...args) {
+    return wrap(...args);
+  }
+  isName(n) {
+    return NAME.test(n);
+  }
   async rows(kind, spec) {
     const pieces = [];
     let total = null;
     while (total === null || pieces.length < total) {
       const from = pieces.length + 1;
       this.calls++;
-      const answer = await this.connection.query(wrap(kind, spec, from, from + this.page - 1));
+      const answer = await this.connection.query(this.text(kind, spec, from, from + this.page - 1));
       const got = new Map([...answer.matchAll(MARK)].map((m) => [Number(m[1]), m]));
-      const error = /\b(ORA|SP2|PLS)-\d{4,5}[^\n"]*/.exec(answer);
+      const error = /\b(ORA|SP2|PLS)-\d{4,5}[^\n"]*|\bERROR:\s[^\n"]*/.exec(answer);
       // A refusal does not always come as an error.
       if (
         !got.size &&
@@ -87,7 +94,7 @@ class Catalog {
   // One query for each group of names, so that the text of a query stays short.
   async byName(kind, names, spec, size = 100) {
     const out = [];
-    const all = uniq(names).filter((n) => NAME.test(n));
+    const all = uniq(names).filter((n) => this.isName(n));
     const refused = [];
     for (const part of chunk(all, size)) out.push(...(await this.part(kind, part, spec, refused)));
     // Every name was refused, so it is the query and not a name.
@@ -443,4 +450,4 @@ class Catalog {
   }
 }
 
-module.exports = { Catalog, SYSTEM, NAME, wrap, plain };
+module.exports = { chunk, Catalog, SYSTEM, NAME, wrap, plain };

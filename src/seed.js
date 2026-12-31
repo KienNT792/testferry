@@ -1,13 +1,52 @@
 'use strict';
 const { read, uniq, fail } = require('./util');
 const { objName, sqlTables, verdict } = require('./sql');
+const { DIALECTS } = require('./dialect');
 const { str, render } = require('./template');
 const { json, placeholders, hash } = require('./project');
 
-function sqlValue(v, col) {
+// A value for PostgreSQL. A text without a type takes the type of its column, so most values are simply quoted.
+function pgValue(v, type) {
+  const text = (t) => `'${t.replace(/'/g, "''")}'`;
+  if (type.endsWith(']') && Array.isArray(v)) {
+    const item = (x) =>
+      x === null
+        ? 'NULL'
+        : Array.isArray(x)
+          ? `{${x.map(item).join(',')}}`
+          : typeof x === 'string'
+            ? `"${x.replace(/[\\"]/g, '\\$&')}"`
+            : String(x);
+    return text(item(v));
+  }
+  if (/^JSON/.test(type)) {
+    // A text that is JSON already stays as it is.
+    if (typeof v === 'string')
+      try {
+        JSON.parse(v);
+        return text(v);
+      } catch {
+        /* a plain text */
+      }
+    return text(JSON.stringify(v));
+  }
+  if (typeof v === 'object') return text(JSON.stringify(v));
+  if (/^BOOL/.test(type) && typeof v === 'number') return v ? 'TRUE' : 'FALSE';
+  if (typeof v === 'boolean') {
+    if (!type || /^BOOL/.test(type)) return v ? 'TRUE' : 'FALSE';
+    if (/^CHAR(ACTER)?\s*\(\s*1\s*\)/.test(type)) return v ? "'Y'" : "'N'";
+    return NUMERIC.test(type) ? (v ? '1' : '0') : text(String(v));
+  }
+  if (typeof v === 'number') return !type || NUMERIC.test(type) ? String(v) : text(String(v));
+  return text(v);
+}
+const NUMERIC =
+  /^(NUMBER|INTEGER|FLOAT|SMALLINT|BIGINT|INT[248]?\b|NUMERIC|DECIMAL|REAL|DOUBLE|(SMALL|BIG)?SERIAL)(?!.*\])/;
+function sqlValue(v, col, d = DIALECTS.oracle) {
   if (v === null) return 'NULL';
   if (typeof v === 'string' && v.startsWith('sql:')) return v.slice(4).trim();
   const type = col ? col.type : '';
+  if (d.key === 'postgres') return pgValue(v, type);
   if (typeof v === 'string' && /^(DATE|TIMESTAMP)/.test(type)) {
     const m = /^(\d{4}-\d\d-\d\d)(?:[T ](\d\d:\d\d(?::\d\d)?)(\.\d+)?)?$/.exec(v);
     if (!m) return `'${v.replace(/'/g, "''")}'`;
@@ -37,29 +76,33 @@ function tableOrder(schema, names) {
 // Turns seed rows into INSERT and DELETE statements: parents first, deletes in reverse.
 // The columns that identify a row: the primary key, or "key" of the seed row for a table without one.
 const keyOf = (r, t) => (r.key ? [].concat(r.key).map(objName) : t.pk);
-function dml(schema, rows) {
+function dml(schema, rows, d = DIALECTS.oracle) {
   const order = tableOrder(schema, uniq(rows.map((r) => objName(r.table))));
   const ins = [];
   const del = [];
   for (const n of order)
     for (const r of rows.filter((x) => objName(x.table) === n)) {
       const t = schema.table(n) || { columns: [], pk: [] };
+      const into = t.sql || d.fold(n);
       const col = (k) => t.columns.find((c) => c.name === objName(k));
+      const name = (k) => (col(k) || {}).sql || d.fold(objName(k));
       const e = Object.entries(r.row || {});
       const row = Object.fromEntries(e.map(([k, v]) => [objName(k), v]));
-      const names = e.map(([k]) => objName(k)).join(', ');
-      const values = e.map(([k, v]) => sqlValue(v, col(k))).join(', ');
+      const names = e.map(([k]) => name(k)).join(', ');
+      const values = e.map(([k, v]) => sqlValue(v, col(k), d)).join(', ');
+      // PostgreSQL refuses a value for such an identity column without these words.
+      const own = e.some(([k]) => (col(k) || {}).always) ? 'OVERRIDING SYSTEM VALUE ' : '';
       const keys = keyOf(r, t).every((k) => row[k] !== undefined) ? keyOf(r, t) : [];
-      const where = keys.map((k) => `${k} = ${sqlValue(row[k], col(k))}`).join(' AND ');
+      const where = keys.map((k) => `${name(k)} = ${sqlValue(row[k], col(k), d)}`).join(' AND ');
       // Shared settings may exist already, and other tests need them: add them once and never delete them.
       if (r.keep && keys.length) {
         ins.push(
-          `INSERT INTO ${n} (${names}) SELECT ${values} FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ${n} WHERE ${where})`,
+          `INSERT INTO ${into} (${names}) ${own}SELECT ${values}${d.key === 'oracle' ? ' FROM DUAL' : ''} WHERE NOT EXISTS (SELECT 1 FROM ${into} WHERE ${where})`,
         );
         continue;
       }
-      ins.push(`INSERT INTO ${n} (${names}) VALUES (${values})`);
-      if (keys.length) del.unshift(`DELETE FROM ${n} WHERE ${where}`);
+      ins.push(`INSERT INTO ${into} (${names}) ${own}VALUES (${values})`);
+      if (keys.length) del.unshift(`DELETE FROM ${into} WHERE ${where}`);
     }
   return { insert: ins, cleanup: uniq(del) };
 }
@@ -71,11 +114,11 @@ const pairs = (a) => {
 function context(pr, spec) {
   const s = pr.init;
   const [method, url] = spec.endpoint.split(/\s+/);
-  const shared = dml(s, spec.shared.seed);
-  const all = dml(s, [...spec.shared.seed, ...spec.cases.flatMap((c) => c.seed)]);
+  const shared = dml(s, spec.shared.seed, pr.dialect);
+  const all = dml(s, [...spec.shared.seed, ...spec.cases.flatMap((c) => c.seed)], pr.dialect);
   all.cleanup = [...(spec.cleanup || []), ...all.cleanup];
   const cases = spec.cases.map((c) => {
-    const d = dml(s, c.seed);
+    const d = dml(s, c.seed, pr.dialect);
     return {
       ...c,
       caseId: c.id,
@@ -192,6 +235,7 @@ function stage(pr, n) {
 }
 
 module.exports = {
+  NUMERIC,
   keyOf,
   sqlValue,
   tableOrder,

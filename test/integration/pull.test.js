@@ -382,7 +382,7 @@ test('[REQ-28] says what it cannot find or decide', (t) => {
   writeJson(servers, { mcpServers: { 'oracle-db': one, 'oracle-uat': one } });
   assert.match(w.run('schema', 'pull', 'ACCOUNT').out, /Several database servers: oracle-db, oracle-uat/);
   fs.rmSync(servers);
-  assert.match(w.run('schema', 'pull', 'ACCOUNT').out, /No database MCP server found/);
+  assert.match(w.run('schema', 'pull', 'ACCOUNT').out, /No database MCP server found for Oracle/);
 });
 
 test('[REQ-28] plans the Kubernetes setup before there is an init schema', (t) => {

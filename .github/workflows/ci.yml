@@ -136,13 +136,16 @@ jobs:
           grep -q 'name: build-1-tests' rendered.yaml
 
   cluster:
-    name: Install the written setup in Kubernetes with ${{ matrix.stubs }}
+    name: Install the written setup in Kubernetes with ${{ matrix.stubs }} and ${{ matrix.database }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        stubs: [wiremock, mountebank]
+        include:
+          - { stubs: wiremock, database: oracle }
+          - { stubs: mountebank, database: oracle }
+          - { stubs: mountebank, database: postgres }
     services:
       registry:
         image: registry:2
@@ -153,7 +156,7 @@ jobs:
         with:
           node-version: 22
       - run: kind create cluster --wait 2m
-      - run: scripts/kind-check.sh ${{ matrix.stubs }} "$RUNNER_TEMP"
+      - run: scripts/kind-check.sh ${{ matrix.stubs }} "$RUNNER_TEMP" ${{ matrix.database }}
       - name: State of the cluster after a failure
         if: failure()
         run: |
@@ -192,3 +195,33 @@ jobs:
           if grep -Eq 'Jane Roe|5550100' result.txt; then echo 'A sensitive value is not masked'; exit 1; fi
       - name: Copy a schema through an MCP server and load it again
         run: node scripts/oracle-pull.js oracle
+
+  postgres:
+    name: Run the generated SQL in PostgreSQL ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [14, 18]
+    services:
+      postgres:
+        image: postgres:${{ matrix.version }}
+        env:
+          POSTGRES_PASSWORD: tests
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Run the data twice and the masked queries, copy a schema and load it again
+        run: node scripts/postgres/check.js
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+          PGPASSWORD: tests

@@ -245,7 +245,7 @@ async function connect(server, name, wanted = {}, wantedDdl = {}) {
     ].join('\n');
     if (r.isError) {
       // The message of the database, not the query around it.
-      const errors = text.match(/\b(ORA|SP2|PLS)-\d+[^\n"]*/g);
+      const errors = text.match(/\b(ORA|SP2|PLS)-\d+[^\n"]*|\bERROR:\s[^\n"]*/g);
       fail(`MCP server ${name}: ${mask(errors ? errors.slice(0, 3).join('; ') : text.trim()).slice(0, 500)}`);
     }
     return text;

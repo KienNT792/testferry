@@ -10,6 +10,9 @@ const HOOK = 'hooks/testferry-db-guard.json';
 const WRITE =
   /^(INSERT|UPDATE|DELETE|MERGE|UPSERT|CREATE|ALTER|DROP|TRUNCATE|GRANT|REVOKE|BEGIN|DECLARE|CALL|EXEC|EXECUTE|COMMIT|ROLLBACK|SAVEPOINT|RENAME|LOCK|FLASHBACK|PURGE|COMMENT|ANALYZE|AUDIT|NOAUDIT|EXPLAIN|START|HOST|SCRIPT|LOAD|COPY)\b|^[@!{]/i;
 const READ = /^(SELECT|WITH|DESC|DESCRIBE|SHOW|INFO)\b/i;
+// PostgreSQL: a change inside of WITH, and functions that change something or reach outside of the database.
+const POSTGRES =
+  /\bAS\s+(NOT\s+)?(MATERIALIZED\s+)?\(\s*(INSERT|UPDATE|DELETE|MERGE)\b|\b(SETVAL|SET_CONFIG|DBLINK\w*|LO_\w+|PG_(TERMINATE|CANCEL|RELOAD|ROTATE|READ|LS|STAT_FILE|ADVISORY|TRY_ADVISORY|SWITCH|CREATE|DROP|PROMOTE|SLEEP|LOGICAL|NOTIFY|STAT_RESET)\w*)\s*\(/i;
 const SQL_KEY = /^(sql|query|queries|statements?|command|script|text|code)$/i;
 const WRITE_TOOL =
   /(^|[_\-/.])(insert|update|delete|upsert|merge|write|create|drop|alter|truncate|modify|dml|ddl)([_\-/.]|$)/i;
@@ -37,6 +40,9 @@ function statements(sql) {
 }
 // Why a piece of SQL is not read-only, or null.
 function writes(sql, mustBeSql) {
+  // PostgreSQL reads these in another way than the check below, so a statement could hide behind them.
+  if (/(?<![\w$])\$(?:[A-Za-z_]\w*)?\$/.test(sql)) return 'it has a text between $$ marks';
+  if (/\/\*(?:(?!\*\/)[\s\S])*\/\*/.test(sql)) return 'it has a comment inside of a comment';
   for (const s of statements(sql)) {
     if (WRITE.test(s))
       return `it starts with ${
@@ -48,9 +54,9 @@ function writes(sql, mustBeSql) {
     if (mustBeSql && !READ.test(s)) return 'it is not a SELECT';
     if (!READ.test(s)) continue;
     const m =
-      /\bFOR\s+UPDATE\b|\bINTO\b|\bNEXTVAL\b|\b(DBMS|UTL|HTTPURITYPE)\w*\s*[.(]|^WITH\s+(FUNCTION|PROCEDURE)\b/i.exec(
+      /\bFOR\s+(NO\s+KEY\s+)?UPDATE\b|\bINTO\b|\bNEXTVAL\b|\b(DBMS|UTL|HTTPURITYPE)\w*\s*[.(]|^WITH\s+(FUNCTION|PROCEDURE)\b/i.exec(
         s,
-      );
+      ) || POSTGRES.exec(s);
     if (m) return `it contains ${m[0].replace(/\s+/g, ' ').toUpperCase()}`;
   }
   return null;

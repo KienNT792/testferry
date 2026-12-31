@@ -9,7 +9,7 @@ const BUILD = ['pom.xml', 'build.gradle', 'build.gradle.kts'];
 const DEPTH = 5;
 // Words that say what kind of repository a folder is, not which service it belongs to.
 const WORDS =
-  /^(service|svc|srv|api|app|backend|be|component|comp|ct|test|tests|testing|auto|autotest|automation|qa|qe|e2e|db|database|sql|schema|oracle|repo|java)$/i;
+  /^(service|svc|srv|api|app|backend|be|component|comp|ct|test|tests|testing|auto|autotest|automation|qa|qe|e2e|db|database|sql|schema|oracle|postgres|postgresql|pg|repo|java)$/i;
 const TEST_FOLDER = /(^|[-_. /])(qa|qe|e2e|test|tests|testing|autotest|automation)([-_. /]|$)/i;
 
 const subdirs = (d) => {

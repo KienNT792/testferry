@@ -8,6 +8,7 @@ const { json, placeholders, mask } = require('./project');
 const { isTest, findTests, overview, wrongNames } = require('./old-tests');
 const { unfinished, listeners } = require('./shape');
 const { mcpServers } = require('./dbquery');
+const { otherDatabases } = require('./datasources');
 const { guarded } = require('./guard');
 const { guessChart } = require('./repos');
 const { table, tableState, routineState, routineTables, stage } = require('./seed');
@@ -193,7 +194,17 @@ const setupCommands = {
       console.log(
         `note  no Helm chart in the test repository. If the tests will run in Kubernetes: ${pr.cmd('stack --like <branch>')}`,
       );
-    const mcp = mcpServers(pr.cfg.dbMcp);
+    let dialect = null;
+    try {
+      dialect = pr.dialect;
+      const { kinds } = otherDatabases(pr.java, dialect);
+      console.log(
+        `ok    database: ${dialect.name}${kinds.length ? `. The service also uses ${kinds.join(' and ')}. "dbKind" in ${pr.conf} chooses between oracle and postgres` : ''}`,
+      );
+    } catch (e) {
+      line(false, e.message);
+    }
+    const mcp = mcpServers(pr.cfg.dbMcp, dialect);
     console.log(
       mcp.length
         ? `ok    database MCP: ${mcp.map((x) => `${x.name} (${x.scope} settings)`).join(', ')}`

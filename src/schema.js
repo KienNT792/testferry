@@ -90,7 +90,7 @@ const schemaCommands = {
       if (!add.length) return 0;
       if (!opt.write) {
         console.log(
-          `${add.map(statement).join('\n')}\nNothing written. Add --write to add this to ${pr.cfg.initSchema}. ALTER TABLE changes are not included.`,
+          `${add.map((o) => statement({ ...o, postgres: pr.dialect.key === 'postgres' })).join('\n')}\nNothing written. Add --write to add this to ${pr.cfg.initSchema}. ALTER TABLE changes are not included.`,
         );
         return 0;
       }

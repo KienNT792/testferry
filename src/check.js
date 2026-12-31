@@ -7,7 +7,7 @@ const { str } = require('./template');
 const { json, placeholders, mask } = require('./project');
 const { design, uncovered } = require('./design');
 const { findTests, oldTests, at, same } = require('./old-tests');
-const { keyOf, outputs, tableState, routineState, routineTables, required } = require('./seed');
+const { NUMERIC, keyOf, outputs, tableState, routineState, routineTables, required } = require('./seed');
 
 function checkSeed(pr, s, E, W) {
   // Seed rows against the init schema.
@@ -35,17 +35,24 @@ function checkSeed(pr, s, E, W) {
         E(`${w}: ${tn}.${k} does not exist`);
         continue;
       }
-      const m = /CHAR2?\s*\(\s*(\d+)/.exec(c.type);
+      if (c.computed) E(`${w}: ${tn}.${k} is computed by the database. Remove it from the row`);
+      const m = /(?:CHAR2?|VARYING|CHARACTER)\s*\(\s*(\d+)[^)]*\)(?!\s*\[)/.exec(c.type);
       if (m && v !== null && !String(v).startsWith('sql:') && String(v).length > Number(m[1]))
         E(`${w}: ${tn}.${k} is longer than ${m[1]}`);
       if (
-        /^(NUMBER|INTEGER|FLOAT)/.test(c.type) &&
+        NUMERIC.test(c.type) &&
         v !== null &&
         typeof v === 'string' &&
         !v.startsWith('sql:') &&
         !/^-?\d+(\.\d+)?$/.test(v)
       )
         E(`${w}: ${tn}.${k} needs a number, got "${v}"`);
+      if (typeof v === 'string' && !v.startsWith('sql:')) {
+        if (/^BOOL/.test(c.type) && !/^(t|true|f|false|y|yes|n|no|on|off|0|1)$/i.test(v))
+          E(`${w}: ${tn}.${k} needs true or false, got "${v}"`);
+        if (/^UUID$/.test(c.type) && !/^[\da-f]{8}(-?[\da-f]{4}){3}-?[\da-f]{12}$/i.test(v))
+          E(`${w}: ${tn}.${k} needs a UUID, got "${v}"`);
+      }
       if (v === null && c.notNull) E(`${w}: ${tn}.${k} must not be null`);
     }
     for (const c of required(tab))

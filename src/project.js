@@ -5,6 +5,8 @@ const { PLACEHOLDER, UserError, posix, read, isFile, fail, write, walk } = requi
 const { WS, PROJECTS, CMD, projectNames } = require('./paths');
 const { loadSchema, Schema } = require('./sql');
 const { Java, pathKey } = require('./java');
+const { dialectOf } = require('./dialect');
+const { mainDatabase } = require('./datasources');
 const { inventory } = require('./api');
 const { PAIRS, FIELDS, loadPairs, isConfirmed, oldPair } = require('./pairs');
 
@@ -94,7 +96,29 @@ class Project {
     this.saveResults(store);
   }
   get java() {
-    return (this._java ??= new Java(this.need('service')));
+    if (this._java) return this._java;
+    this._java = new Java(this.need('service'));
+    // PostgreSQL starts a function with a plain SELECT, so only the schema tells whether a name is one.
+    this._java.isRoutine = (name) => this.dialect.key === 'postgres' && this.hasRoutine(name);
+    return this._java;
+  }
+  hasRoutine(name) {
+    return [() => this.init, () => this.db].some((schema) => {
+      try {
+        return ['FUNCTION', 'PROCEDURE'].some((kind) => schema().find(name, kind));
+      } catch (e) {
+        if (e instanceof UserError) return false;
+        throw e;
+      }
+    });
+  }
+  // Oracle or PostgreSQL: "dbKind" of config.json, or what the service uses.
+  get dialect() {
+    if (this._dialect) return this._dialect;
+    const own = this.cfg.dbKind;
+    return (this._dialect =
+      dialectOf(own || mainDatabase(this.java)) ||
+      fail(`${this.conf}: "dbKind" must be "oracle" or "postgres"`));
   }
   get tests() {
     return (this._tests ??= new Java(this.need('tests')));
@@ -106,10 +130,10 @@ class Project {
     return (this._reach ??= new Reach(this.tests, new Library(this)));
   }
   get init() {
-    return (this._init ??= loadSchema(this.need('initSchema')));
+    return (this._init ??= loadSchema(this.need('initSchema'), this.dialect));
   }
   get db() {
-    return (this._db ??= this.cfg.db ? loadSchema(this.need('db')) : new Schema([]));
+    return (this._db ??= this.cfg.db ? loadSchema(this.need('db'), this.dialect) : new Schema([]));
   }
   get endpoints() {
     return this.api.all.filter((e) => !e.ignored);

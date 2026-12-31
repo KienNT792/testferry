@@ -1,6 +1,6 @@
 'use strict';
 const { PLACEHOLDER, read } = require('./util');
-const { splitTop, closeParen, sqlTables } = require('./sql');
+const { splitTop, closeParen, sqlTables, blankSql } = require('./sql');
 const { blankJava, strings, annotation, attribute, joinPath, mappings } = require('./java');
 
 function trace(java, start) {
@@ -13,6 +13,7 @@ function trace(java, start) {
     tables: new Set(),
     related: new Set(),
     routines: new Set(),
+    calls: new Set(),
     downstream: [],
     cache: new Set(),
     messaging: new Set(),
@@ -36,6 +37,12 @@ function trace(java, start) {
     if (!/\b(select|insert|update|delete|merge|call|begin|from)\b/i.test(text)) return;
     for (const m of text.matchAll(/(?:\{\s*(?:\?\s*=\s*)?call|\bbegin|\bcall)\s+([A-Za-z][\w$#.]*)\s*[(}]/gi))
       dep.routines.add(m[1].toUpperCase());
+    for (const m of blankSql(text).matchAll(/(?<![.\w$])((?:[A-Za-z_]\w*\.)?[A-Za-z_]\w*)\s*\(/g))
+      if (!/\b(INTO|TABLE)\s+$/i.test(text.slice(0, m.index))) {
+        const name = m[1].toUpperCase();
+        dep.calls.add(name);
+        if (java.isRoutine && java.isRoutine(name)) dep.routines.add(name);
+      }
     if (/\b(select|insert|update|delete|merge|from)\b/i.test(text))
       for (const n of sqlTables(text)) {
         const e = [...java.byName.keys()].find((k) => k.toUpperCase() === n && java.entityTable(k));
@@ -189,6 +196,7 @@ function trace(java, start) {
     writeOnly: [...dep.tables].filter((n) => !mode[n].has('read')),
     related: [...dep.related],
     routines: [...dep.routines],
+    calls: [...dep.calls],
     cache: [...dep.cache],
     messaging: [...dep.messaging],
   };

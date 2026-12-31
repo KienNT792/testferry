@@ -11,6 +11,8 @@ test('[REQ-16] lets reading statements pass', () => {
     '(SELECT 1 FROM a) UNION (SELECT 2 FROM b)',
     'SELECT UPDATED_AT, CREATED_BY FROM a',
     'DESC a',
+    'SELECT updated_at, setval FROM a LIMIT 5',
+    String.raw`SELECT x::text, E'it\'s; delete' FROM a WHERE b @> '{1}'`,
   ])
     assert.equal(writes(sql, true), null, sql);
 });
@@ -32,6 +34,20 @@ test('[REQ-16] blocks everything that can change data', () => {
     'truncate table a',
     '(update a set b = 1)',
     'foo',
+    // PostgreSQL
+    'WITH x AS (DELETE FROM a RETURNING *) SELECT * FROM x',
+    'WITH x AS MATERIALIZED (update a set b = 1 returning b) SELECT * FROM x',
+    "SELECT setval('s', 1)",
+    "SELECT nextval('s')",
+    'SELECT pg_terminate_backend(1)',
+    "SELECT * FROM dblink('x', 'delete from a')",
+    'SELECT * FROM a FOR NO KEY UPDATE',
+    'DO $$ BEGIN DELETE FROM a; END $$',
+    "COPY a FROM '/etc/passwd'",
+    // Marks and nested comments that would hide the second statement.
+    "SELECT $$ ' $$; DELETE FROM a; SELECT $$ ' $$",
+    "SELECT $x$ ' $x$; DELETE FROM a; SELECT ''",
+    "SELECT 1 /* /* */ ' */; DELETE FROM a; --'",
   ])
     assert.ok(writes(sql, true), sql);
 });

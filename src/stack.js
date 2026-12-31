@@ -7,6 +7,7 @@ const { json, hash } = require('./project');
 const { trace } = require('./trace');
 const { repeat, terminal } = require('./pair');
 const { otherDatabases } = require('./datasources');
+const { dialectOf } = require('./dialect');
 const { missingClasses } = require('./templates');
 const { folderTree, openTree, inspectTree, protectedBranch } = require('./reference');
 
@@ -25,7 +26,10 @@ const SCRIPTS = [
   'run-tests.sh',
 ];
 const TOOLS = ['mountebank', 'wiremock'];
-const WAIT = { database: '1521', redis: '6379', kafka: '9092', rabbitmq: '5672' };
+// The port of the database depends on its kind, see waitPort.
+const WAIT = { database: '', redis: '6379', kafka: '9092', rabbitmq: '5672' };
+const main = (s) => dialectOf(s.dbKind);
+const waitPort = (s, part) => (part === 'database' ? main(s).port : WAIT[part]);
 const open = (v) => v === PLACEHOLDER;
 const dns = (v) =>
   v
@@ -76,13 +80,8 @@ const FIELDS = [
     'path',
     { suggest: (pr) => health(pr) },
   ],
-  [
-    'database.image',
-    'Oracle image, for example gvenzl/oracle-xe:21-slim-faststart',
-    'image',
-    { part: 'database' },
-  ],
-  ['database.service', 'Oracle service name, for example XEPDB1', 'word', { part: 'database' }],
+  ['database.image', (s) => main(s).ask.image, 'image', { part: 'database' }],
+  ['database.service', (s) => main(s).ask.service, 'word', { part: 'database' }],
   ['database.user', 'User that owns the tables in the temporary database', 'word', { part: 'database' }],
   [
     'database.password',
@@ -92,7 +91,7 @@ const FIELDS = [
   ],
   [
     'database.initFolder',
-    'Folder whose scripts the image runs at its first start, for example /container-entrypoint-initdb.d',
+    (s) => main(s).ask.initFolder,
     'path',
     { part: 'database', optional: 'the image already has the schema' },
   ],
@@ -183,9 +182,14 @@ const testCommand = (pr) => {
 // The address of a part instead of the address in the settings. The name decides, the old value is never shown.
 function target(name, value, s) {
   const n = name.toLowerCase();
-  const jdbc = `jdbc:oracle:thin:@${env('database')}:1521/${env('dbService')}`;
-  if (/^jdbc:(?!oracle)/.test(value)) return null;
-  if (/^jdbc:/.test(value) || /datasource.*url|jdbc.?url|(db|database|oracle).?url/.test(n)) return jdbc;
+  const d = main(s);
+  // The schema that the service asks for stays. Other options, for example for certificates, belong to the old server.
+  const option = /[?&](currentSchema=[\w,$]+)/.exec(value);
+  const jdbc = `${d.jdbc(env('database'), d.port, env('dbService'))}${option ? `?${option[1]}` : ''}`;
+  if (/^r2dbc:/.test(value)) return d.key === 'postgres' ? jdbc.replace(/^jdbc:/, 'r2dbc:') : null;
+  if (/^jdbc:/.test(value) && !d.isJdbc.test(value)) return null;
+  if (/^jdbc:/.test(value) || /datasource.*url|jdbc.?url|(db|database|oracle|postgres(ql)?|pg).?url/.test(n))
+    return jdbc;
   const kind = (re) => re.test(n);
   if (kind(/redis/)) {
     if (kind(/port$/)) return WAIT.redis;
@@ -202,11 +206,12 @@ function target(name, value, s) {
     if (kind(/user/)) return env('mqUser');
     return kind(/pass/) ? env('mqPassword') : null;
   }
-  if (kind(/datasource|(^|[_.-])(db|database|oracle|jdbc)/)) {
+  if (kind(/datasource|r2dbc|(^|[_.-])(db|database|oracle|jdbc|pg|postgres)/)) {
     if (kind(/user/)) return env('dbUser');
     if (kind(/pass|pwd/)) return env('dbPassword');
     if (kind(/host$/)) return env('database');
-    if (kind(/port$/)) return WAIT.database;
+    if (kind(/port$/)) return d.port;
+    if (kind(/(^|[_.-])(db|database|pg|postgres(ql)?)[_.-]?(name|database|db)$/)) return env('dbService');
     return null;
   }
   if (!s.parts.stubs) return null;
@@ -225,7 +230,7 @@ const variable = (key) =>
     .replace(/_$/, '');
 function serviceEnv(pr, s) {
   const out = {};
-  const other = otherDatabases(pr.java);
+  const other = otherDatabases(pr.java, pr.dialect);
   for (const [key, value] of pr.java.settings) {
     if (/^(management|springdoc|swagger|info|server|logging)\b/.test(key)) continue;
     const m = /^\$\{([\w.-]+)(?::(.*))?\}$/.exec(value);
@@ -332,7 +337,11 @@ function questions(pr, s) {
       });
   for (const f of FIELDS)
     if (open(get(s, f.key)) && (!f.part || (s.parts[f.part] && !open(s.parts[f.part]))))
-      out.push({ ...f, suggestion: f.suggest ? f.suggest(pr, s) : '' });
+      out.push({
+        ...f,
+        ask: typeof f.ask === 'function' ? f.ask(s) : f.ask,
+        suggestion: f.suggest ? f.suggest(pr, s) : '',
+      });
   for (const [part, text] of [
     ['service', 'the service'],
     ['tests', 'the tests'],
@@ -468,7 +477,7 @@ function values(pr, s) {
         ? expand(`{stubs}:${s.stubs.ports[0]}`)
         : k === 'service'
           ? expand('{service}:{port}')
-          : expand(`{${k}}:${WAIT[k]}`),
+          : expand(`{${k}}:${waitPort(s, k)}`),
     );
   const stubsWait = p.stubs && s.stubs.files ? ['stubs'] : [];
   const out = {
@@ -493,24 +502,36 @@ function values(pr, s) {
       resources: size('500m', '1Gi'),
     },
   };
-  if (p.database)
+  if (p.database) {
+    const postgres = main(s).key === 'postgres';
     out.database = {
       image: s.database.image,
-      port: 1521,
+      port: Number(main(s).port),
       service: s.database.service,
       user: s.database.user,
       password: s.database.password,
       initFolder: s.database.initFolder,
       schema: schemaPath(pr),
-      env: {
-        ORACLE_RANDOM_PASSWORD: 'true',
-        APP_USER: expand('{dbUser}'),
-        APP_USER_PASSWORD: expand('{dbPassword}'),
-        DB_SERVICE: expand('{dbService}'),
-        SCHEMA_RUN_AS: s.database.runAs || 'user',
-      },
-      resources: size('1', '2Gi'),
+      // Succeeds when the schema is loaded and the database answers. PostgreSQL starts twice at the first time.
+      ready: postgres
+        ? ['sh', '-c', 'test -f /tmp/schema-loaded && pg_isready -q -h 127.0.0.1']
+        : ['test', '-f', '/tmp/schema-loaded'],
+      env: postgres
+        ? {
+            POSTGRES_USER: expand('{dbUser}'),
+            POSTGRES_PASSWORD: expand('{dbPassword}'),
+            POSTGRES_DB: expand('{dbService}'),
+          }
+        : {
+            ORACLE_RANDOM_PASSWORD: 'true',
+            APP_USER: expand('{dbUser}'),
+            APP_USER_PASSWORD: expand('{dbPassword}'),
+            DB_SERVICE: expand('{dbService}'),
+            SCHEMA_RUN_AS: s.database.runAs || 'user',
+          },
+      resources: postgres ? size('250m', '512Mi') : size('1', '2Gi'),
     };
+  }
   if (p.stubs)
     out.stubs = {
       image: s.stubs.image,
@@ -608,7 +629,9 @@ function generated(pr, s, names = false) {
     const list = [...SCRIPTS];
     if (s.parts.database && s.database.initFolder) list.push('load-schema.sh');
     if (s.parts.stubs === 'mountebank' && s.stubs.files) list.push('mountebank.js');
-    for (const f of list) out[`${scripts}/${f}`] = put(text(`ci/${f}`));
+    const source = (f) =>
+      f === 'load-schema.sh' && main(s).key === 'postgres' ? 'load-schema-postgres.sh' : f;
+    for (const f of list) out[`${scripts}/${f}`] = put(text(`ci/${source(f)}`));
   }
   if (!keep('dockerfile')) {
     out[dockerfile] = put(text('Dockerfile'));
@@ -620,9 +643,9 @@ function generated(pr, s, names = false) {
 
 const actions = {
   plan(pr, args, opt) {
-    const here = inspectTree(folderTree(pr.repo));
+    const here = inspectTree(folderTree(pr.repo), pr.dialect.key);
     const like = opt.like || (isFile(stackFile(pr)) && json(stackFile(pr)).reference) || '';
-    const ref = like ? inspectTree(openTree(pr.repo, WS, like)) : null;
+    const ref = like ? inspectTree(openTree(pr.repo, WS, like), pr.dialect.key) : null;
     const need = needs(pr);
     const free = (f) => (isFile(pr.p(f)) ? `${f}.component-test` : f);
     let s;
@@ -630,6 +653,7 @@ const actions = {
     else {
       s = {
         reference: like,
+        dbKind: pr.dialect.key,
         files: {
           chart: here.chart || `helm/${dns(pr.name)}`,
           dockerfile: free('Dockerfile'),
@@ -677,8 +701,9 @@ const actions = {
         );
       for (const n of notes) console.log(`WARN    ${n}`);
     }
-    for (const kind of otherDatabases(pr.java).kinds) {
-      const at = kind === 'SQL Server' && ref ? ref.at.sqlserver : '';
+    for (const kind of otherDatabases(pr.java, pr.dialect).kinds) {
+      const key = { 'SQL Server': 'sqlserver', PostgreSQL: 'postgres', Oracle: 'oracle' }[kind];
+      const at = key && ref ? ref.at[key] : '';
       console.log(
         `WARN    the service also uses ${kind}. testferry writes no container, schema or data for it${at ? ` (reference: ${at})` : ''}`,
       );

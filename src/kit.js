@@ -44,6 +44,7 @@ function inspect(pr) {
     imports('org\\.junit\\.(Test|Before|runner)') ||
     (!imports('org\\.junit\\.jupiter\\.') && has(/^junit:junit$/) && !has(/junit-jupiter/));
   return {
+    dialect: pr.dialect,
     maven,
     classpath,
     imports,
@@ -74,7 +75,8 @@ function libraries(p) {
   if (p.junit === 5)
     need('org.junit.jupiter', 'junit-jupiter', /^org\.junit\.jupiter:/, 'org\\.junit\\.jupiter\\.');
   else need('junit', 'junit', /^junit:junit$/, 'org\\.junit\\.(Test|Before)');
-  need('com.oracle.database.jdbc', 'ojdbc8', /ojdbc/, 'oracle\\.jdbc\\.');
+  const { group, artifact, key, seen } = p.dialect.driver;
+  need(group, artifact, key, seen);
   return l;
 }
 // Is a library there, and if not, which version fits?
@@ -83,11 +85,12 @@ function missingLibraries(pr, p) {
   const out = [];
   for (const l of libraries(p)) {
     const key = `${l.group}:${l.artifact}`;
-    const there = l.artifact.startsWith('ojdbc')
-      ? p.has(/ojdbc\d*/)
-      : l.artifact === 'junit-jupiter'
-        ? p.has(/^org\.junit\.jupiter:junit-jupiter(-api)?$/)
-        : p.classpath.has(key);
+    const there =
+      l.group === p.dialect.driver.group
+        ? p.has(p.dialect.driver.key)
+        : l.artifact === 'junit-jupiter'
+          ? p.has(/^org\.junit\.jupiter:junit-jupiter(-api)?$/)
+          : p.classpath.has(key);
     if (there || p.imports(l.seen)) continue;
     const family = [...p.classpath].find(([k, v]) => l.same.test(k) && v.version && !/\$/.test(v.version));
     const set = versions[key] && versions[key] !== PLACEHOLDER ? versions[key] : '';
@@ -163,8 +166,9 @@ function files(pr, p) {
     imports: imports.map((i) => `import ${i};`).join('\n'),
     rest: p.serenity ? 'SerenityRest' : 'RestAssured',
     name: pr.name,
+    url: pr.dialect.jdbc('localhost', pr.dialect.port, pr.dialect.service),
   };
-  const put = (t) => t.replace(/@(package|annotation|imports|rest|name)@/g, (m, k) => values[k]);
+  const put = (t) => t.replace(/@(package|annotation|imports|rest|name|url)@/g, (m, k) => values[k]);
   const root = posix(path.relative(pr.repo, pr.need('tests')));
   const resources = root.replace(/\/java$/, '/resources');
   const dir = `${root}/${pkg.replace(/\./g, '/')}`;
@@ -221,7 +225,7 @@ const kitCommands = {
     const open = libs.filter((l) => !l.version);
 
     console.log(
-      `JUnit ${p.junit}, ${p.serenity ? 'with' : 'without'} Serenity, package ${made.package}, stubs for ${stubTool(pr)}\n`,
+      `JUnit ${p.junit}, ${p.serenity ? 'with' : 'without'} Serenity, package ${made.package}, ${pr.dialect.name}, stubs for ${stubTool(pr)}\n`,
     );
     const states = [];
     for (const [f, t] of [
@@ -245,7 +249,7 @@ const kitCommands = {
     for (const l of libs)
       console.log(`add     pom.xml: ${l.plugin ? 'plugin' : 'dependency'} ${l.key} ${l.version || '?'}`);
     for (const [k, v] of p.classpath)
-      if (/serenity-core$|rest-assured:rest-assured$|ojdbc/.test(k))
+      if (/serenity-core$|rest-assured:rest-assured$/.test(k) || p.dialect.driver.key.test(k))
         console.log(`note    ${k} ${v.version}${v.from ? ` comes with ${v.from}` : ' is in pom.xml'}`);
 
     if (!replace) {
