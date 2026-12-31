@@ -72,10 +72,7 @@ test('[REQ-26] finds the needed parts in a branch and copies no value from it', 
   assert.match(r.out, /^create +kafka +the service uses it, reference: helm\/orders\/\S+:\d+$/m);
   assert.match(r.out, /^create +stubs +wiremock/m);
   assert.match(r.out, /^no +rabbitmq/m);
-  assert.match(
-    r.out,
-    /WARN +the templates use the class ComponentTest.*\(reference: .*ComponentTest\.java\)/,
-  );
+  assert.match(r.out, /WARN +1 parts of the Java setup are missing here.*stack code/);
   assert.match(r.out, /tests\.command .*\[mvn -B test\]/);
   assert.match(r.out, /NEXT user.*\nRUN .*stack fill/);
   const s = readJson(w.data('stack.json'));
@@ -105,7 +102,6 @@ test('[REQ-26] asks about a part that only the reference has', (t) => {
   assert.match(r.out, /^ASK +stubs/m);
   assert.match(r.out, /uses MockServer/);
   assert.match(r.out, /also has: ServiceAccount, Ingress/);
-  assert.match(r.out, /build file of the reference also has: serenity-core/);
   assert.doesNotMatch(r.out, /secret\.corp/);
   assert.match(w.run('stack', 'set', 'parts.rabbitmq=yes').out, /rabbitmq\.image/);
   assert.doesNotMatch(w.run('stack', 'set', 'parts.rabbitmq=no').out, /rabbitmq/);
@@ -123,7 +119,7 @@ test('[REQ-26] plans without a reference and explains an unknown branch', (t) =>
   const r = w.run('stack');
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /^ASK +stubs/m);
-  assert.match(w.run('stack', 'dance').out, /Usage: .*stack \[fill/);
+  assert.match(w.run('stack', 'dance').out, /Usage: .*stack \[code \| fill/);
   assert.match(w.run('stack', 'set').out, /Usage/);
   assert.match(w.run('stack', 'set', 'what=1').out, /Unknown value: what=1/);
   assert.match(w.run('stack', 'set', 'service.port=high').out, /is not a port/);
@@ -279,4 +275,170 @@ test('[REQ-26] sees another database in the build file alone', (t) => {
     ),
   );
   assert.match(w.run('stack').out, /also uses SQL Server/);
+});
+
+const at = (w, f) => w.tests('src/test/java/com/example/orders', f);
+const COMPONENT = `package com.example.orders;
+
+import com.example.orders.data.CsvLoader;
+import org.junit.jupiter.api.BeforeAll;
+
+abstract class ComponentTest {
+    // OldName is only mentioned here.
+    static final CsvLoader LOADER = new CsvLoader("config/loader.properties");
+    static final Settings SETTINGS = null;
+}
+`;
+// "master" is old. On the branch "convert" QA added classes and settings and edited pom.xml.
+function converted(t, { crlf = false } = {}) {
+  const w = project(t);
+  const dir = w.tests();
+  fs.rmSync(w.tests(BASE));
+  const pom = w.tests('pom.xml');
+  if (crlf) writeText(pom, readText(pom).replace(/\n/g, '\r\n'));
+  writeText(at(w, 'Settings.java'), 'package com.example.orders;\nclass Settings {}\n');
+  git(dir, 'init', '-q');
+  git(dir, 'config', 'core.autocrlf', 'false');
+  git(dir, 'checkout', '-q', '-b', 'master');
+  git(dir, 'add', '-Af');
+  git(dir, 'commit', '-q', '-m', 'old');
+  git(dir, 'checkout', '-q', '-b', 'convert');
+  const old = readText(pom);
+  writeText(w.tests(BASE), COMPONENT);
+  writeText(
+    at(w, 'data/CsvLoader.java'),
+    'package com.example.orders.data;\npublic class CsvLoader extends Base { Rows rows; }\n',
+  );
+  writeText(
+    at(w, 'data/Base.java'),
+    'package com.example.orders.data;\nclass Base { String password = "hunter22x"; }\n',
+  );
+  writeText(at(w, 'data/Rows.java'), 'package com.example.orders.data;\nclass Rows {}\n');
+  writeText(at(w, 'data/OldName.java'), 'package com.example.orders.data;\nclass OldName {}\n');
+  writeText(
+    at(w, 'ConvertedTest.java'),
+    'package com.example.orders;\nclass ConvertedTest extends ComponentTest { @Test void a() {} }\n',
+  );
+  writeText(at(w, 'Settings.java'), 'package com.example.orders;\nclass Settings { int changedByQa; }\n');
+  const resources = (f) => w.tests('src/test/resources', f);
+  writeText(
+    resources('serenity.conf'),
+    'serenity.project.name = "orders"\nbase.url = "https://orders-sit.corp.example.com"\n',
+  );
+  writeText(resources('config/loader.properties'), 'delimiter=,\n');
+  writeText(resources('data/Converted.csv'), 'not needed\n');
+  writeText(
+    pom,
+    old
+      .replace('    <project.build', '    <serenity.version>4.2.0</serenity.version>\n    <project.build')
+      .replace('<version>5.5.0</version>', '<version>5.6.0</version>')
+      .replace(
+        '  </dependencies>',
+        `    <!-- reports -->
+    <dependency>
+      <groupId>net.serenity-bdd</groupId>
+      <artifactId>serenity-core</artifactId>
+      <version>\${serenity.version}</version>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>net.serenity-bdd.maven.plugins</groupId>
+        <artifactId>serenity-maven-plugin</artifactId>
+        <version>\${serenity.version}</version>
+      </plugin>
+    </plugins>
+  </build>`,
+      ),
+  );
+  git(dir, 'add', '-Af');
+  git(dir, 'commit', '-q', '-m', 'converted');
+  git(dir, 'checkout', '-q', 'master');
+  return w;
+}
+
+test('[REQ-30] brings the Java part of a reference and edits the existing pom.xml', (t) => {
+  for (const crlf of [false, true]) {
+    const w = converted(t, { crlf });
+    const pom = w.tests('pom.xml');
+    // master went on in the meantime.
+    const raw = fs
+      .readFileSync(pom, 'utf8')
+      .replace('<version>1.12.0</version>', '<version>1.13.0</version>');
+    fs.writeFileSync(pom, raw);
+    git(w.tests(), 'commit', '-qam', 'newer csv');
+    const r = w.run('stack', 'code', '--like', 'convert');
+    assert.equal(r.code, 0, r.out);
+    for (const line of [
+      /^add +\S+\/ComponentTest\.java +\(used by the templates\)$/m,
+      /^add +\S+\/data\/CsvLoader\.java +\(used by ComponentTest\)$/m,
+      /^add +\S+\/data\/Base\.java +\(used by CsvLoader\)$/m,
+      /^add +\S+\/data\/Rows\.java/m,
+      /^add +\S+\/serenity\.conf +\(test framework\)$/m,
+      /^add +\S+\/config\/loader\.properties +\(read by a class\)$/m,
+      /^change +\S+\/Settings\.java/m,
+      /^add +pom\.xml: property serenity\.version$/m,
+      /^add +pom\.xml: dependency net\.serenity-bdd:serenity-core$/m,
+      /^add +pom\.xml: plugin net\.serenity-bdd\.maven\.plugins:serenity-maven-plugin$/m,
+      /^change +pom\.xml: dependency io\.rest-assured:rest-assured$/m,
+      /WARN +\S+Base\.java may contain a password or a key \(line 2\)/,
+      /WARN +\S+serenity\.conf has fixed addresses \(line 2\)/,
+      /Nothing written yet[\s\S]*stack code --write/,
+    ])
+      assert.match(r.out, line);
+    assert.doesNotMatch(r.out, /OldName|ConvertedTest|Converted\.csv|commons-csv|hunter22x|corp\.example/);
+    assert.equal(git(w.tests(), 'status', '--porcelain'), '');
+
+    // The reference is remembered by "stack".
+    w.run('stack', '--like', 'convert');
+    assert.match(w.run('stack', 'code', '--write').out, /is on master/);
+    git(w.tests(), 'checkout', '-q', '-b', 'setup');
+    const written = w.run('stack', 'code', '--write');
+    assert.equal(written.code, 0, written.out);
+    assert.match(written.out, /5 files added|6 files added/);
+    const after = fs.readFileSync(pom, 'utf8');
+    assert.equal(after.includes('\r\n'), crlf);
+    const text = after.replace(/\r\n/g, '\n');
+    assert.match(text, /<version>1\.13\.0<\/version>/, 'the change of master stays');
+    assert.match(text, /<version>5\.6\.0<\/version>/);
+    assert.match(text, /\n {4}<serenity\.version>4\.2\.0<\/serenity\.version>\n {2}<\/properties>/);
+    assert.match(
+      text,
+      /\n {4}<dependency>\n {6}<groupId>net\.serenity-bdd<\/groupId>[\s\S]*\n {4}<\/dependency>\n {2}<\/dependencies>/,
+    );
+    assert.match(
+      text,
+      /\n {2}<build>\n {4}<plugins>\n {6}<plugin>\n {8}<groupId>net\.serenity[\s\S]*\n {6}<\/plugin>\n {4}<\/plugins>\n {2}<\/build>\n<\/project>\n$/,
+    );
+    const again = w.run('stack', 'code');
+    assert.equal(again.code, 0, again.out);
+    assert.match(again.out, /Nothing is missing/);
+  }
+});
+
+test('[REQ-30] replaces nothing that both sides changed', (t) => {
+  const w = converted(t);
+  git(w.tests(), 'checkout', '-q', '-b', 'setup');
+  writeText(at(w, 'Settings.java'), 'package com.example.orders;\nclass Settings { int mine; }\n');
+  w.replace(w.tests('pom.xml'), '<version>5.5.0</version>', '<version>5.4.0</version>');
+  const r = w.run('stack', 'code', '--like', 'convert', '--write');
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /^DIFFERS +\S+Settings\.java/m);
+  assert.match(r.out, /^DIFFERS +pom\.xml: dependency io\.rest-assured:rest-assured/m);
+  assert.match(readText(at(w, 'Settings.java')), /mine/);
+  assert.match(readText(w.tests('pom.xml')), /<version>5\.4\.0<\/version>/);
+});
+
+test('[REQ-30] explains what a reference cannot give', (t) => {
+  const w = oldMaster(t);
+  assert.match(w.run('stack', 'code').out, /Name the branch or folder/);
+  const other = w.path('other');
+  writeText(path.join(other, 'pom.xml'), '<project><dependencies><dependency><artifactId>a</artifactId>');
+  writeText(path.join(other, 'module/pom.xml'), '<project/>');
+  const r = w.run('stack', 'code', '--like', 'other');
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /ComponentTest is in neither the reference nor a library/);
+  assert.match(r.out, /pom\.xml cannot be read as XML/);
+  assert.match(r.out, /module\/pom\.xml exists only in the reference/);
 });

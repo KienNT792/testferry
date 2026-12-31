@@ -12,13 +12,25 @@ export TESTFERRY_WORKSPACE=$work
 tests=$work/orders-component-test
 ferry() { node "$home/bin/testferry.js" "$@"; }
 
-# The example with its finished setup is the reference. The branch to work on has none of it.
+# "master" has the old tests only. On the branch "reference" somebody added the setup, a base class and dependencies.
 cd "$tests"
-git init -q -b reference
-git add -Af
-git -c user.name=ci -c user.email=ci@example.com commit -q -m reference
+commit() { git add -Af && git -c user.name=ci -c user.email=ci@example.com commit -q -m "$1"; }
+git init -q -b master
+mkdir ../finished && cp -r . ../finished && rm -rf ../finished/.git
+base=src/test/java/com/example/orders/ComponentTest.java
+rm -rf helm Dockerfile Jenkinsfile run-tests.sh "$base" src/test/java/com/example/orders/OrderCreateTest.java
+node -e '
+  const fs = require("fs");
+  const text = fs.readFileSync("pom.xml", "utf8");
+  fs.writeFileSync("pom.xml", text.replace(/ *<dependency>\s*<groupId>(com\.oracle|org\.apache\.commons)[\s\S]*?<\/dependency>\n/g, ""));
+'
+if grep -q ojdbc pom.xml; then exit 1; fi
+commit old
+git checkout -q -b reference
+cp -r ../finished/. .
+commit reference
+git checkout -q master
 git checkout -q -b setup
-rm -rf helm Dockerfile Jenkinsfile run-tests.sh
 node -e '
   const fs = require("fs");
   const f = process.argv[1];
@@ -47,6 +59,11 @@ else
   values+=(stubs.image=wiremock/wiremock:3.9.2 stubs.ports=8080)
 fi
 ferry stack --like reference
+ferry stack code
+ferry stack code --write
+grep -q ojdbc pom.xml && [ -f "$base" ]
+# The converted test itself is not a part of the setup. testferry generates it from the case.
+cp ../finished/src/test/java/com/example/orders/OrderCreateTest.java src/test/java/com/example/orders/
 ferry stack set "${values[@]}"
 ferry stack write
 ferry cluster

@@ -1,12 +1,13 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { PLACEHOLDER, posix, read, isFile, uniq, fail, write, walk } = require('./util');
+const { PLACEHOLDER, posix, read, isFile, fail, write, walk } = require('./util');
 const { WS, CMD } = require('./paths');
 const { json, hash } = require('./project');
 const { trace } = require('./trace');
 const { repeat, terminal } = require('./pair');
 const { otherDatabases } = require('./datasources');
+const support = require('./support');
 const { folderTree, openTree, inspectTree, protectedBranch } = require('./reference');
 
 // Sets up a component test repository that has no Helm chart and no pipeline yet. A reference, for example a pull
@@ -376,32 +377,6 @@ const known = (key, s) => {
   return FIELDS.find((f) => f.key === key);
 };
 
-// Classes that the approved templates use, but that this branch does not have.
-function missingClasses(pr) {
-  const out = new Set();
-  for (const o of pr.cfg.outputs || []) {
-    const f = pr.k(o.template);
-    if (!isFile(f) || !/\.java/.test(o.template)) continue;
-    const text = read(f);
-    const imports = new Map(
-      [...text.matchAll(/^\s*import\s+(?:static\s+)?([a-z][\w.]*?)\.([A-Z]\w*)/gm)].map((m) => [m[2], m[1]]),
-    );
-    const roots = uniq(
-      [
-        (/^\s*package\s+([\w.]+)/m.exec(text) || [])[1],
-        ...pr.tests.types.map((t) => (/^\s*package\s+([\w.]+)/m.exec(t.code) || [])[1]),
-      ]
-        .filter(Boolean)
-        .map((p) => p.split('.').slice(0, 2).join('.')),
-    );
-    const own = (name) =>
-      !imports.has(name) || roots.some((r) => `${imports.get(name)}.`.startsWith(`${r}.`));
-    const used = [...imports.keys(), ...[...text.matchAll(/\bextends\s+([A-Z]\w*)/g)].map((m) => m[1])];
-    for (const n of used) if (own(n) && !pr.tests.byName.has(n)) out.add(n);
-  }
-  return [...out];
-}
-
 function show(pr, s) {
   const row = (state, name, text) => console.log(`${state.padEnd(7)} ${name.padEnd(12)} ${text}`.trimEnd());
   const at = (k) => (s.seen[k] ? `reference: ${s.seen[k]}` : '');
@@ -631,6 +606,13 @@ function generated(pr, s, names = false) {
 }
 
 const actions = {
+  // Classes, settings of the test framework and changes of pom.xml.
+  code(pr, args, opt) {
+    const like = opt.like || (isFile(stackFile(pr)) && json(stackFile(pr)).reference);
+    if (!like)
+      fail(`Name the branch or folder that has the converted tests: ${pr.cmd('stack code --like <branch>')}`);
+    return support.run(pr, openTree(pr.repo, WS, like), opt);
+  },
   plan(pr, args, opt) {
     const here = inspectTree(folderTree(pr.repo));
     const like = opt.like || (isFile(stackFile(pr)) && json(stackFile(pr)).reference) || '';
@@ -675,7 +657,7 @@ const actions = {
     save(pr, complete(s));
     console.log(
       ref
-        ? `Reference ${like}, read only. Nothing is copied from it.\n`
+        ? `Reference ${like}, read only. This plan copies nothing from it.\n`
         : `No reference. Name a branch or folder that is set up already: ${pr.cmd('stack --like <branch>')}\n`,
     );
     show(pr, s);
@@ -687,9 +669,6 @@ const actions = {
         notes.push(
           `the chart of the reference also has: ${ref.extra.join(', ')}. testferry does not write these`,
         );
-      const deps = ref.dependencies.filter((d) => !here.dependencies.includes(d));
-      if (deps.length)
-        notes.push(`the build file of the reference also has: ${deps.join(', ')}. Add what the tests need`);
       for (const n of notes) console.log(`WARN    ${n}`);
     }
     for (const kind of otherDatabases(pr.java).kinds) {
@@ -702,12 +681,15 @@ const actions = {
       console.log(
         `WARN    there is no init schema for the temporary database yet. RUN ${pr.cmd('schema pull')}`,
       );
-    for (const n of missingClasses(pr)) {
-      const f = ref && ref.javaClass(n);
+    // The Java part has its own step, because its files come from the reference.
+    const parts = like ? support.size(support.plan(pr, openTree(pr.repo, WS, like))) : 0;
+    if (parts)
       console.log(
-        `WARN    the templates use the class ${n}, but this branch has no such class${f ? ` (reference: ${f})` : ''}`,
+        `WARN    ${parts} parts of the Java setup are missing here: classes, settings and changes of pom.xml. RUN ${pr.cmd('stack code')}`,
       );
-    }
+    else
+      for (const n of support.missingClasses(pr))
+        console.log(`WARN    the templates use the class ${n}, but this branch has no such class`);
     next(pr, s);
   },
   async fill(pr, args, opt, ask) {
@@ -808,7 +790,7 @@ const stackCommands = {
   async stack(pr, args, opt, ask = undefined) {
     const [action = 'plan', ...rest] = args;
     if (!Object.prototype.hasOwnProperty.call(actions, action))
-      fail(`Usage: ${CMD} stack [fill | set | write] [--like <branch or folder>]`);
+      fail(`Usage: ${CMD} stack [code | fill | set | write] [--like <branch or folder>]`);
     const prompt = action === 'fill' ? (ask === undefined ? terminal() : ask) : null;
     try {
       return await actions[action](pr, rest, opt, prompt);

@@ -6,6 +6,7 @@ which parts are needed, asks a person for the values and writes the files.
 
 ```sh
 node testferry/bin/testferry.js stack --like origin/feature/new-setup    # plan
+node testferry/bin/testferry.js stack code --write                       # classes, Serenity settings, pom.xml
 node testferry/bin/testferry.js schema pull --write                      # tables and procedures, if there are none yet
 node testferry/bin/testferry.js stack fill                               # enter the values
 node testferry/bin/testferry.js stack write                              # write the files
@@ -22,7 +23,36 @@ and never checks it out. Without a reference, only the service decides which par
 | which parts exist: database, stub server, cache, broker, CI | files                                           |
 | the place where you can look up a value                     | values: images, addresses, namespaces, accounts |
 | names of the variables of the test Job                      | contents of these variables                     |
-| Maven dependencies and classes that are missing here        | code                                            |
+
+## Classes, settings and pom.xml
+
+The templates use classes that somebody wrote for the new approach, for example a base class and a loader for CSV files.
+They have to fit the templates, so testferry does not invent them. `stack code` takes them from the reference:
+
+```sh
+node testferry/bin/testferry.js stack code            # show what is missing
+node testferry/bin/testferry.js stack code --write
+```
+
+| Part      | What is taken                                                                                      |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| Java      | the classes that the templates name, and those that they use in turn. No converted test            |
+| Settings  | `serenity.conf`, `serenity.properties`, JUnit, logging, and files that these classes read by name  |
+| `pom.xml` | missing or changed properties, dependencies, plugins, repositories and profiles, as single changes |
+
+`pom.xml` is edited, never replaced. For a branch, testferry compares three states: before the work on the reference,
+the reference, and here. A change that only this branch has stays. When both sides changed the same place, it prints
+`DIFFERS` and leaves the decision to you. A reference in another folder has no common past, so every different version is
+`DIFFERS`.
+
+Check the `WARN` lines before the commit: passwords, and fixed addresses such as those of a shared environment.
+`build.gradle` is not edited.
+
+## Other services
+
+Only the service under test runs in the release, with its database, cache and broker. Other services that it calls are not
+installed. A stub server answers in their place, with one JSON file for each expected request and its response. The case
+file holds them as `stubs`, and `build` writes the JSON files with your template.
 
 ## The plan
 
@@ -103,7 +133,7 @@ create and delete the objects of the chart, to read logs and to run `kubectl exe
 
 - It knows no second database of another kind, for example SQL Server next to Oracle. It names it and leaves its variables
   open. Add a container of your own to the chart.
-- It writes no Java code. When the templates use a base class that this branch does not have, `stack` names it.
+- It writes no Java code of its own. `stack code` takes the classes from a reference. Without one, you write them.
 - It knows Oracle, Redis, Kafka, RabbitMQ, Mountebank and WireMock. The variables of the Kafka part fit the image
   `apache/kafka`, those of the database fit `gvenzl/oracle-xe` and `gvenzl/oracle-free`. Other images may need other
   names in `values.yaml`.

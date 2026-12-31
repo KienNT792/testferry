@@ -28,7 +28,20 @@ function branchTree(dir, ref) {
     );
   }
   const list = git(dir, 'ls-tree', '-r', '-z', '--name-only', commit.trim()).split('\0').filter(Boolean);
-  return { name: ref, list, read: (f) => git(dir, 'show', `${commit.trim()}:./${f}`) || '' };
+  return {
+    name: ref,
+    branch: commit.trim(),
+    list,
+    read: (f) => git(dir, 'show', `${commit.trim()}:./${f}`) || '',
+  };
+}
+// The state before the work on the reference started. Only a branch of this repository has one.
+function commonBase(repo, tree) {
+  const commit = tree.branch && git(repo, 'merge-base', 'HEAD', tree.branch);
+  if (!commit) return null;
+  const base = branchTree(repo, commit.trim());
+  const files = new Set(base.list);
+  return { ...base, has: (f) => files.has(f) };
 }
 // "like" is a folder, or a branch of the test repository.
 const openTree = (repo, ws, like) =>
@@ -89,18 +102,12 @@ function inspectTree(tree) {
     .flatMap((x) => x.lines.join('\n').split(/^---\s*$/m))
     .filter((d) => /^\s*kind:\s*Job\b/m.test(d))
     .flatMap((d) => [...d.matchAll(/^\s*-\s*name:\s*["']?([A-Z][A-Z\d_]*)["']?\s*$/gm)].map((m) => m[1]));
-  const dependencies = setup
-    .filter((x) => /(^|\/)pom\.xml$/.test(x.f))
-    .flatMap((x) => [...x.lines.join('\n').matchAll(/<(dependency|plugin)>([\s\S]*?)<\/\1>/g)])
-    .map((m) => (/<artifactId>\s*([^<\s]+)/.exec(m[2]) || [])[1])
-    .filter(Boolean);
   return {
     name: tree.name,
     chart,
     at,
     extra: kinds.filter((k) => !COMMON.includes(k)),
     env: uniq(env),
-    dependencies: uniq(dependencies),
     // Where a Java class is, by its simple name.
     javaClass: (n) => tree.list.find((f) => f.endsWith(`/${n}.java`)) || '',
     has: (f) => tree.list.includes(f),
@@ -110,4 +117,4 @@ function inspectTree(tree) {
 const branch = (dir) => (git(dir, 'branch', '--show-current') || '').trim();
 const protectedBranch = (dir) => (/^(master|main|develop|release)$/.test(branch(dir)) ? branch(dir) : '');
 
-module.exports = { folderTree, branchTree, openTree, inspectTree, protectedBranch };
+module.exports = { folderTree, branchTree, openTree, commonBase, inspectTree, protectedBranch };
