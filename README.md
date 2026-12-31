@@ -28,7 +28,7 @@ testferry splits the work:
 ## Requirements
 
 - Node.js 18 or newer. testferry has no other dependency and needs no network.
-- A Java service with Spring annotations and a component test repository with the Oracle schema as SQL file. A
+- A Java service with Spring annotations and a component test repository with the Oracle or PostgreSQL schema as SQL file. A
   database repository is useful, but optional.
 
 ## Try the example
@@ -146,6 +146,7 @@ flowchart LR
 | [Update](docs/update.md)                                                  | bring a ZIP download into the repository of your company             |
 | [Templates](docs/templates.md)                                            | syntax and values                                                    |
 | [Test design](docs/test-design.md)                                        | how test conditions are derived and covered                          |
+| [PostgreSQL](docs/postgresql.md)                                          | what is different from Oracle, and services with two databases       |
 | [Database access](docs/database.md)                                       | masked queries, approval, hook for MCP servers                       |
 | [Architecture](docs/architecture.md)                                      | modules, data flow and design decisions                              |
 | [Testing](docs/testing.md)                                                | how testferry itself is tested                                       |
@@ -156,8 +157,8 @@ flowchart LR
   code. It does not see calls through reflection, generated code or a library outside the service repository.
 - `RouterFunction` and JAX-RS endpoints are found, but have to be entered by hand. An endpoint that leaves no trace in the
   source is found only by the comparison with an OpenAPI file.
-- The database must be Oracle. When a service also uses another one, for example SQL Server, testferry says so. It writes
-  no container, schema or test data for it.
+- The database must be Oracle or [PostgreSQL](docs/postgresql.md), and one for each project. When a service also uses another
+  one, for example SQL Server, testferry says so. It writes no container, schema or test data for it.
 - It covers HTTP endpoints. Message listeners are listed, but testferry writes no tests for them.
 - The code shows what a service does, not what it should do. New endpoints still need a specification.
 - The integration with Kiro and with MCP servers is tested with simulated calls, not inside Kiro.

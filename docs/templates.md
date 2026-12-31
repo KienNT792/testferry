@@ -65,6 +65,7 @@ The folders of the repositories are not here but in `pairs.json`. See [Pairs](pa
 | `cleanedTables`                     | tables that a truncate procedure of your stack empties, or `["*"]`                                   |
 | `commands.compile`, `commands.test` | shell commands, run in the test repository. An empty `test` means that the test runs elsewhere       |
 | `sensitiveColumns`, `publicColumns` | regular expressions that change what `dbquery` masks                                                 |
+| `dbKind`                            | `oracle` or `postgres`, when testferry should not decide it. See [PostgreSQL](postgresql.md)         |
 | `dbSchema`, `dbMcp`                 | schema prefix and MCP server for `dbquery`                                                           |
 | `cluster`                           | `{ "chart": "helm/orders" }` when the tests run in Kubernetes. See [Tests in Kubernetes](cluster.md) |
 

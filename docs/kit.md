@@ -54,10 +54,10 @@ Each of these can be set in `config.json`:
 
 ## Variables
 
-| Variable                           | Default                                     |
-| ---------------------------------- | ------------------------------------------- |
-| `SERVICE_URL`                      | `http://localhost:8080`                     |
-| `DB_URL`, `DB_USER`, `DB_PASSWORD` | the Oracle container on your machine, `app` |
+| Variable                           | Default                              |
+| ---------------------------------- | ------------------------------------ |
+| `SERVICE_URL`                      | `http://localhost:8080`              |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | the container on your machine, `app` |
 
 The Job written by [`stack`](stack.md) sets them. On your machine `-DSERVICE_URL=...` works as well.
 

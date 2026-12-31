@@ -44,7 +44,8 @@ testferry writes the `INSERT` and `DELETE` statements, sorts them by foreign key
 type.
 
 - Dates are `"2026-01-31"` or `"2026-01-31 10:00:00"`.
-- `"sql:SYSDATE"` inserts an SQL expression.
+- `"sql:SYSDATE"` inserts an SQL expression, `"sql:now()"` in PostgreSQL.
+- For `boolean`, arrays and JSON see [PostgreSQL](postgresql.md#seed-rows).
 - `"keep": true` next to `row` is for shared settings, for example a table with configuration. testferry inserts the row only
   when it is missing (`INSERT ... SELECT ... WHERE NOT EXISTS`) and never deletes it, so other tests keep working.
 - For a table without a primary key, add `"key": ["ID"]` next to `row`. testferry uses these columns to delete the row, or to

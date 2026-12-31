@@ -5,12 +5,12 @@ How testferry designs tests for your services is described in [Test design](test
 
 ## Test levels
 
-| Level              | Folder                                 | Test object                                                                                                                                                      | Runs              |
-| ------------------ | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| Component          | `test/component`                       | single functions, without the example workspace                                                                                                                  | locally and in CI |
-| Integration        | `test/integration`                     | modules together with real files of the example workspace                                                                                                        | locally and in CI |
-| System             | `test/system`                          | the whole program as a user starts it, from an empty project to the report                                                                                       | locally and in CI |
-| System integration | CI jobs `oracle`, `java` and `cluster` | the generated SQL and a copied schema in a real Oracle database, the generated Java class with the Java compiler, the written setup in a real Kubernetes cluster | in CI only        |
+| Level              | Folder                                             | Test object                                                                                                                                              | Runs              |
+| ------------------ | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Component          | `test/component`                                   | single functions, without the example workspace                                                                                                          | locally and in CI |
+| Integration        | `test/integration`                                 | modules together with real files of the example workspace                                                                                                | locally and in CI |
+| System             | `test/system`                                      | the whole program as a user starts it, from an empty project to the report                                                                               | locally and in CI |
+| System integration | CI jobs `oracle`, `postgres`, `java` and `cluster` | the generated SQL and a copied schema in real databases, the generated Java class with the Java compiler, the written setup in a real Kubernetes cluster | in CI only        |
 
 The integration tests start the program as a process too. They check the cooperation of a few modules, the system tests
 check complete workflows.
@@ -74,8 +74,9 @@ an unknown requirement.
 | REQ-30 | Writes what new tests need into the existing repository, and replaces no file or template of the team | high   |
 | REQ-31 | Works with PostgreSQL as with Oracle: schema, test data, queries, base class and Kubernetes setup     | high   |
 
-The CI job `oracle` copies an invented schema through an MCP server, loads the files into an empty schema, copies that one
-too, and compares both results.
+The CI jobs `oracle` and `postgres` copy an invented schema through an MCP server, load the files into an empty schema, copy that one
+too, and compare both results. `test/support/postgres-sit.json` holds the answers of that PostgreSQL, so that the other
+tests need no database. `scripts/postgres/record.js` writes it.
 
 ## Entry and exit criteria
 
@@ -86,7 +87,7 @@ A change may be merged when:
 - all tests pass on Windows and Linux with Node.js 18, 20, 22 and 24
 - coverage is at least 90 % for statements, lines and functions, and 80 % for branches
 - every requirement has a test
-- the generated SQL runs twice in Oracle and the generated Java class compiles
+- the generated SQL runs twice in Oracle and in PostgreSQL, and the generated Java class compiles
 - the setup written by `stack` starts in Kubernetes, runs the tests and is removed again
 
 ## Defects

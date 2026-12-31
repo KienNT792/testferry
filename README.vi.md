@@ -22,7 +22,7 @@ tự bịa phần không tìm thấy.
 ## Yêu cầu
 
 - Node.js 18 trở lên. Không cần package nào khác, không cần mạng.
-- Service Java dùng annotation của Spring và repo component test có init schema Oracle dạng file SQL. Repo database
+- Service Java dùng annotation của Spring và repo component test có init schema Oracle hoặc PostgreSQL dạng file SQL. Repo database
   không bắt buộc.
 
 ## Chạy thử ví dụ
@@ -109,4 +109,4 @@ Chi tiết: [Tests in Kubernetes](docs/cluster.md), [Setup for Kubernetes](docs/
 - Tiếng Anh: [Pairs](docs/pairs.md), [The whole API](docs/explore.md), [Commands](docs/commands.md),
   [Case file](docs/case-file.md), [Tests in Kubernetes](docs/cluster.md),
   [Kit](docs/kit.md), [Setup for Kubernetes](docs/stack.md), [Update](docs/update.md), [Templates](docs/templates.md), [Test design](docs/test-design.md),
-  [Database access](docs/database.md), [Architecture](docs/architecture.md), [Testing](docs/testing.md)
+  [Database access](docs/database.md), [PostgreSQL](docs/postgresql.md), [Architecture](docs/architecture.md), [Testing](docs/testing.md)

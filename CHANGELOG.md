@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-31
+
+### Added
+
+- Services with PostgreSQL: reading of schemas and Flyway migrations, test data, masked queries, `schema pull` from the
+  catalog of PostgreSQL 11 or newer, base class and driver of `kit`, and the Kubernetes setup of `stack`.
+- `dbKind` in `config.json` chooses the database of a service that uses both. `doctor` shows it.
+- With several database MCP servers, the one whose name fits the database is taken.
+- `build` refuses a value for a computed column.
+
+### Fixed
+
+- The hook against writing let statements of PostgreSQL pass that change data inside of `WITH`, call functions such as
+  `setval`, or hide behind `$$` marks and nested comments.
+- Column names that are reserved words or were created with quotes had no quotes in the test data.
+
 ## [0.12.1] - 2026-12-31
 
 ### Changed
@@ -204,7 +220,8 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.12.1...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/KienNT792/testferry/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/KienNT792/testferry/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/KienNT792/testferry/compare/v0.10.0...v0.12.0
 [0.10.0]: https://github.com/KienNT792/testferry/compare/v0.9.2...v0.10.0

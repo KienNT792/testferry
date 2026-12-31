@@ -51,7 +51,10 @@ schema stays there.
 A person approves this once with `"dbStructure": true` in `approvals.json`, because testferry starts the MCP server itself
 and Kiro does not ask for each call. There is a reason for that. Code of thousands of lines would cost many tokens on its
 way through an AI model, and could come out changed. The agent only starts the command and sees names and counts.
-testferry sends nothing but `SELECT` on the views `ALL_*` of Oracle.
+testferry sends nothing but `SELECT` on the views `ALL_*` of Oracle or the catalog `pg_catalog` of PostgreSQL.
+
+The rest of this section describes Oracle. The differences are under
+[PostgreSQL](postgresql.md#the-files-of-schema-pull).
 
 Some servers refuse queries with words such as `DBMS_XMLGEN`. testferry respects that. It then reads other columns of the
 dictionary, and asks the tool of the server that returns DDL, for example `get_ddl`, for defaults, checks and indexes. What
@@ -96,6 +99,9 @@ These things are different from the shared database on purpose:
 Files that exist are never replaced, so fakes stay. `schema pull <name> --replace --write` takes a new version of one object.
 
 ### If testferry does not find the right tool
+
+With several database servers, testferry takes the one whose name fits the database, for example `postgres-sit`. Otherwise
+set `dbMcp`.
 
 It looks for the one tool of the server that reads and has an argument such as `sql` or `query`. Otherwise name it in
 `config.json`:

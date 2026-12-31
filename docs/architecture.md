@@ -15,28 +15,29 @@ lies in JSON files that people can read and review.
 
 ## Modules
 
-| Module                                                         | Task                                                                                                         |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `cli.js`, `paths.js`                                           | command line, exit codes, location of workspace and data                                                     |
-| `repos.js`, `pairs.js`, `pair.js`                              | find repositories, store pairs with their evidence, commands for pairs                                       |
-| `sql.js`, `java.js`                                            | read SQL and Java text                                                                                       |
-| `api.js`, `explore.js`                                         | the whole API, open places, comparison with OpenAPI                                                          |
-| `trace.js`, `shape.js`                                         | calls of an endpoint, JSON shapes, exceptions, unfinished code                                               |
-| `library.js`, `classfile.js`, `reach.js`                       | find helper classes in libraries, read compiled classes, follow a test to its request                        |
-| `old-tests.js`                                                 | find old tests and their assertions                                                                          |
-| `design.js`                                                    | test conditions                                                                                              |
-| `project.js`                                                   | configuration, case files, approvals, state                                                                  |
-| `packet.js`, `prep.js`                                         | work packet and case skeleton                                                                                |
-| `kit.js`, `maven.js`, `pom.js`, `kit/`                         | the files that new tests need, the libraries of a Maven project, and edits in `pom.xml`                      |
-| `seed.js`, `template.js`                                       | SQL statements, values for templates, rendering                                                              |
-| `build.js`, `check.js`, `schema.js`                            | generate, check, run, init schema                                                                            |
-| `cluster.js`, `results.js`                                     | static checks of chart and pipeline, results of a build                                                      |
-| `stack.js`, `reference.js`, `datasources.js`, `stack-files/`   | plan and write a missing Kubernetes setup, read a reference branch                                           |
-| `update.js`, `unzip.js`                                        | bring a download into another repository                                                                     |
-| `next.js`, `changes.js`, `report.js`                           | navigation, change detection, report                                                                         |
-| `dbquery.js`, `guard.js`                                       | masked queries, hook                                                                                         |
-| `mcp.js`, `catalog.js`, `ddl.js`, `pull.js`, `schema-files.js` | call the MCP server of the workspace, read the Oracle dictionary, follow dependencies, write the init schema |
-| `workspace.js`, `setup.js`, `guides/*.md`                      | `init`, `scan`, `doctor`, `plan`, texts for the agent                                                        |
+| Module                                                                                                                                    | Task                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `cli.js`, `paths.js`                                                                                                                      | command line, exit codes, location of workspace and data                                                              |
+| `repos.js`, `pairs.js`, `pair.js`                                                                                                         | find repositories, store pairs with their evidence, commands for pairs                                                |
+| `sql.js`, `java.js`                                                                                                                       | read SQL and Java text                                                                                                |
+| `api.js`, `explore.js`                                                                                                                    | the whole API, open places, comparison with OpenAPI                                                                   |
+| `trace.js`, `shape.js`                                                                                                                    | calls of an endpoint, JSON shapes, exceptions, unfinished code                                                        |
+| `library.js`, `classfile.js`, `reach.js`                                                                                                  | find helper classes in libraries, read compiled classes, follow a test to its request                                 |
+| `old-tests.js`                                                                                                                            | find old tests and their assertions                                                                                   |
+| `design.js`                                                                                                                               | test conditions                                                                                                       |
+| `project.js`                                                                                                                              | configuration, case files, approvals, state                                                                           |
+| `packet.js`, `prep.js`                                                                                                                    | work packet and case skeleton                                                                                         |
+| `kit.js`, `maven.js`, `pom.js`, `kit/`                                                                                                    | the files that new tests need, the libraries of a Maven project, and edits in `pom.xml`                               |
+| `seed.js`, `template.js`                                                                                                                  | SQL statements, values for templates, rendering                                                                       |
+| `build.js`, `check.js`, `schema.js`                                                                                                       | generate, check, run, init schema                                                                                     |
+| `cluster.js`, `results.js`                                                                                                                | static checks of chart and pipeline, results of a build                                                               |
+| `stack.js`, `reference.js`, `datasources.js`, `stack-files/`                                                                              | plan and write a missing Kubernetes setup, read a reference branch                                                    |
+| `update.js`, `unzip.js`                                                                                                                   | bring a download into another repository                                                                              |
+| `next.js`, `changes.js`, `report.js`                                                                                                      | navigation, change detection, report                                                                                  |
+| `dbquery.js`, `guard.js`                                                                                                                  | masked queries, hook                                                                                                  |
+| `dialect.js`, `datasources.js`                                                                                                            | what differs between Oracle and PostgreSQL, and which one a service uses                                              |
+| `mcp.js`, `pull.js`, `schema-files.js`, for Oracle `catalog.js`, `ddl.js`, `pull-oracle.js`, for PostgreSQL `pg-catalog.js`, `pg-pull.js` | call the MCP server of the workspace, read the dictionary of the database, follow dependencies, write the init schema |
+| `workspace.js`, `setup.js`, `guides/*.md`                                                                                                 | `init`, `scan`, `doctor`, `plan`, texts for the agent                                                                 |
 
 ## Decisions
 
