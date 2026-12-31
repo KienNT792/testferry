@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-31
+
+### Added
+
+- `help`, `help <command>`, `-h` and `version` work, not only `--help` and `--version`.
+
+### Changed
+
+- An unknown command prints a short answer with the most likely command, not the complete help.
+
 ## [0.7.1] - 2026-12-31
 
 ### Fixed
@@ -86,7 +96,8 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/KienNT792/testferry/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/KienNT792/testferry/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/KienNT792/testferry/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/KienNT792/testferry/compare/v0.5.0...v0.6.0

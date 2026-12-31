@@ -15,6 +15,7 @@ for `node testferry/bin/testferry.js`.
 | `status`                                             | lists all cases and their state                                            |
 | `changes [--check]`                                  | lists new, changed, unfinished and removed endpoints                       |
 | `report`                                             | writes `report.md` with traceability, coverage, results and residual risks |
+| `help [command]`                                     | prints all commands, or explains one. `--help` works as well               |
 | `guide case\|new\|db\|fail\|setup\|explore\|cluster` | prints the instructions for one kind of step                               |
 
 ## Workspace

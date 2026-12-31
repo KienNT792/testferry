@@ -3,6 +3,7 @@ const { UserError, fail } = require('./util');
 const { CMD, projectNames } = require('./paths');
 const { Project } = require('./project');
 const { allPairs } = require('./pair');
+const { TOPICS } = require('./workspace');
 const { version } = require('../package.json');
 
 const COMMANDS = {
@@ -54,6 +55,7 @@ Navigate
   status                       progress of all cases
   changes [--check]            new, changed and removed endpoints of the service
   report                       traceability and completion report
+  help [command]               this text, or the lines about one command
   guide <topic>                instructions: case, new, db, fail, setup, explore, cluster
 Workspace
   init [--global]              write the Kiro skill (--global: for all workspaces)
@@ -114,11 +116,52 @@ function parse(argv) {
   return { command, args, options };
 }
 
+// The lines about one command, or everything when the word is not a command.
+function helpFor(word) {
+  const out = [];
+  let inside = false;
+  for (const line of HELP.split('\n')) {
+    if (/^ {2}\S/.test(line)) inside = line.trim().split(' ')[0] === word;
+    else if (!/^ {3}/.test(line)) inside = false;
+    if (inside) out.push(line);
+  }
+  if (!out.length) return HELP;
+  const topic = TOPICS.includes(word) ? [`More: ${CMD} guide ${word}`] : [];
+  return [`Usage: ${CMD} <command> [-p <project>]`, ...out, ...topic, `All commands: ${CMD} help`].join('\n');
+}
+// Words that people and agents try first.
+const MEANT = {
+  add: 'pair add',
+  map: 'pair',
+  list: 'explore',
+  convert: 'prep',
+  migrate: 'prep',
+  generate: 'build',
+  test: 'run',
+  verify: 'check',
+  start: 'next',
+};
+function unknown(word) {
+  const near = Object.keys(COMMANDS).find(
+    (c) => c !== 'guard' && word.length > 2 && (c.startsWith(word) || word.startsWith(c)),
+  );
+  const meant = Object.prototype.hasOwnProperty.call(MEANT, word) ? MEANT[word] : near;
+  const names = Object.keys(COMMANDS).filter((c) => c !== 'guard');
+  return `Unknown command: ${word}.${meant ? ` Did you mean "${meant}"?` : ''}\nCommands: ${names.join(', ')}\nDetails: ${CMD} help <command>`;
+}
+
 function dispatch(argv) {
+  if (/^(help|-h|-\?|\/\?)$/i.test(argv[0] || '')) {
+    // Without a project or a workspace, so that help works at any time.
+    if (argv[1] && !argv[1].startsWith('-') && !COMMANDS[argv[1]] && TOPICS.includes(argv[1]))
+      return COMMANDS.guide(null, [argv[1]], {}) || 0;
+    console.log(helpFor(argv[1]));
+    return 0;
+  }
+  if (argv[0] === 'version') argv = ['--version'];
   const known = (c) => Object.prototype.hasOwnProperty.call(COMMANDS, c);
   if (argv[0] && !argv[0].startsWith('-') && !known(argv[0])) {
-    console.log(`Unknown command: ${argv[0]}\n\n${HELP}`);
-    return 2;
+    return fail(unknown(argv[0]));
   }
   const { command, args, options } = parse(argv);
   if (options.version) {
@@ -126,7 +169,7 @@ function dispatch(argv) {
     return 0;
   }
   if (!command || options.help) {
-    console.log(HELP);
+    console.log(command ? helpFor(command) : HELP);
     return 0;
   }
   if (WITHOUT_PROJECT.includes(command)) return COMMANDS[command](null, args, options) || 0;
@@ -166,4 +209,4 @@ async function main(argv) {
   }
 }
 
-module.exports = { COMMANDS, OPTIONS, HELP, parse, main };
+module.exports = { COMMANDS, OPTIONS, HELP, helpFor, parse, main };

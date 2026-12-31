@@ -14,7 +14,8 @@ Run it in `{WS}`: `{CMD} <command>`
 1. `{CMD} next -p <project>` tells who does the next step and how. Leave out `-p` when you do not know the project.
 2. `NEXT agent`: do it. Read the file after READ, change only the file after EDIT, then run the command after RUN. Run the HELP command once per session for each topic, before the first step of that kind.
 3. `NEXT user`: stop. Show the user the step, the command and the reason. Never do it yourself.
-4. `prep`, `build` and `run` print the next step again. Follow it until the requested endpoint is finished.
+4. `{CMD} help` lists all commands, `{CMD} help prep` explains one.
+5. `prep`, `build` and `run` print the next step again. Follow it until the requested endpoint is finished.
 
 ## Which command for which request
 

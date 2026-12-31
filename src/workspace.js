@@ -50,4 +50,4 @@ const workspaceCommands = {
     console.log(guide(topic));
   },
 };
-module.exports = { workspaceCommands };
+module.exports = { TOPICS, workspaceCommands };
