@@ -45,6 +45,18 @@ test('[REQ-07] inserts parents first and deletes children first', () => {
   assert.deepEqual(cleanup, ['DELETE FROM CHILD WHERE ID = 2', 'DELETE FROM PARENT WHERE ID = 1']);
 });
 
+test('[REQ-07] adds shared settings only when they are missing and never deletes them', () => {
+  const { insert, cleanup } = dml(schema, [
+    { table: 'CHILD', row: { ID: 2, PARENT_ID: 1 } },
+    { table: 'PARENT', row: { ID: 1 }, keep: true },
+  ]);
+  assert.deepEqual(insert, [
+    'INSERT INTO PARENT (ID) SELECT 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM PARENT WHERE ID = 1)',
+    'INSERT INTO CHILD (ID, PARENT_ID) VALUES (2, 1)',
+  ]);
+  assert.deepEqual(cleanup, ['DELETE FROM CHILD WHERE ID = 2']);
+});
+
 test('[REQ-07] fills the last pair of statements with an empty one', () => {
   assert.deepEqual(pairs(['a', 'b', 'c']), [
     ['a', 'b'],

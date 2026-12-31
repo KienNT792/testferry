@@ -1,5 +1,5 @@
 'use strict';
-const { PLACEHOLDER, uniq } = require('./util');
+const { PLACEHOLDER, uniq, lineOf } = require('./util');
 const { closeParen, splitTop } = require('./sql');
 const { blankJava, annotation, attribute, baseType } = require('./java');
 
@@ -208,8 +208,12 @@ function errors(java, methods) {
 const unfinished = (methods) =>
   uniq(
     methods
-      .filter((m) => /\b(TODO|FIXME)\b|UnsupportedOperationException|NotImplemented/.test(m.raw))
-      .map((m) => `${m.type.name}#${m.name}`),
+      .map((m) => [m, /\b(TODO|FIXME)\b|UnsupportedOperationException|NotImplemented/.exec(m.raw)])
+      .filter(([, found]) => found)
+      .map(
+        ([m, found]) =>
+          `${m.type.name}#${m.name} (${found[0]}, line ${m.line + lineOf(m.raw, found.index) - 1})`,
+      ),
   );
 const listeners = (java) =>
   java.types.flatMap((t) =>

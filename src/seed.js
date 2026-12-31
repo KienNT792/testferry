@@ -45,14 +45,19 @@ function dml(schema, rows) {
       const col = (k) => t.columns.find((c) => c.name === objName(k));
       const e = Object.entries(r.row || {});
       const row = Object.fromEntries(e.map(([k, v]) => [objName(k), v]));
-      ins.push(
-        `INSERT INTO ${n} (${e.map(([k]) => objName(k)).join(', ')}) VALUES (${e.map(([k, v]) => sqlValue(v, col(k))).join(', ')})`,
-      );
+      const names = e.map(([k]) => objName(k)).join(', ');
+      const values = e.map(([k, v]) => sqlValue(v, col(k))).join(', ');
       const keys = t.pk.length && t.pk.every((k) => row[k] !== undefined) ? t.pk : [];
-      if (keys.length)
-        del.unshift(
-          `DELETE FROM ${n} WHERE ${keys.map((k) => `${k} = ${sqlValue(row[k], col(k))}`).join(' AND ')}`,
+      const where = keys.map((k) => `${k} = ${sqlValue(row[k], col(k))}`).join(' AND ');
+      // Shared settings may exist already, and other tests need them: add them once and never delete them.
+      if (r.keep && keys.length) {
+        ins.push(
+          `INSERT INTO ${n} (${names}) SELECT ${values} FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ${n} WHERE ${where})`,
         );
+        continue;
+      }
+      ins.push(`INSERT INTO ${n} (${names}) VALUES (${values})`);
+      if (keys.length) del.unshift(`DELETE FROM ${n} WHERE ${where}`);
     }
   return { insert: ins, cleanup: uniq(del) };
 }

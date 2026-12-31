@@ -6,7 +6,7 @@ Sources: code.
 | Endpoint | Handler | File | Request | Response | Old tests | Case | State | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | PUT /api/v1/orders/{orderId}/cancel | OrderController#cancel | orders-service/src/main/java/com/example/orders/OrderController.java:22 |  | void | 0 |  | no test |  |
-| POST /api/v1/orders | OrderController#create | orders-service/src/main/java/com/example/orders/OrderController.java:11 | OrderRequest | OrderDto | 2 | OrderCreate | filled |  |
+| POST /api/v1/orders | OrderController#create | orders-service/src/main/java/com/example/orders/OrderController.java:11 | OrderRequest | OrderDto | 2 | OrderCreate | checked |  |
 | GET /api/v1/orders/{orderId} | OrderController#get | orders-service/src/main/java/com/example/orders/OrderController.java:16 |  | OrderDto | 1 |  | old test only |  |
 
 ## Places that may hide an endpoint

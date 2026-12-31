@@ -9,6 +9,7 @@
 | Places that may hide an endpoint | 0 |
 | Cases passed | 0 of 11 |
 | Cases failed | 0 |
+| Cases blocked by the environment | 0 |
 | Cases not run | 11 |
 | Test conditions covered | 13 of 16 (81%) |
 | Test conditions left out with a reason | 3 |
@@ -31,6 +32,7 @@
 
 ## Residual risks
 
+- OrderCreate, messages: The order-created message is not checked. The topic exists in the local Kafka.
 - OrderCreate: EP:accountId:missing is left out: same rule as symbol, checked there
 - OrderCreate: EP:body:not valid JSON is left out: checked once for the whole service
 - OrderCreate: EG:PriceClient#getPrice:the called service fails or times out is left out: the specification does not say what should happen, question asked in ORD-31

@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-31
+
+### Added
+
+- `"keep": true` in a seed row inserts shared settings only when they are missing, and never deletes them.
+
+### Changed
+
+- "Maybe unfinished" in the packet names the reason and the line, for example a TODO comment.
+
 ## [0.7.2] - 2026-12-31
 
 ### Added
@@ -96,7 +106,8 @@ First public version.
 - `schema` compares the init schema with the database repository and copies missing objects.
 - Example workspace, documentation, and tests on Windows, Linux and Oracle.
 
-[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/KienNT792/testferry/compare/v0.7.3...HEAD
+[0.7.3]: https://github.com/KienNT792/testferry/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/KienNT792/testferry/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/KienNT792/testferry/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/KienNT792/testferry/compare/v0.6.0...v0.7.0

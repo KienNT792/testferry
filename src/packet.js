@@ -149,7 +149,10 @@ function packet(pr, name, a, changed) {
     ...describeConditions(a.design),
   ];
   if (a.open.length)
-    out.push('', `Unfinished code in ${a.open.join(', ')}. Ask the user whether the endpoint is ready.`);
+    out.push(
+      '',
+      `Maybe unfinished: ${a.open.join(', ')}. An old comment is harmless. If the endpoint has a test that passes, go on. Otherwise ask the user whether it is ready.`,
+    );
   if (changed.length) out.push('', '## Changed since the last prep', '', ...changed.map((d) => `- ${d}`), '');
   if (changed.length) out.push('Check every case against these changes.');
   out.push('', '## Old tests', '', ...describeOldTests(pr, a.old));

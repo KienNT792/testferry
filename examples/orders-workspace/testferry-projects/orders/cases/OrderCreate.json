@@ -33,7 +33,8 @@
         "row": {
           "TIER": "GOLD",
           "RATE": 0.1
-        }
+        },
+        "keep": true
       }
     ]
   },

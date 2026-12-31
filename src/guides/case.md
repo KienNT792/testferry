@@ -5,6 +5,7 @@ Replace every "?" with a value. Take the values from the packet. Delete keys tha
 - expected.from: "old test", or "spec <ticket and criterion>", or "observed".
 - covers: ids of the "Test conditions" in the packet that the case checks. For an old test they are optional.
 - seed: rows as JSON. testferry writes INSERT and DELETE and sorts them by foreign key. Remove tables that the case does not need. Dates are "2026-01-31" or "2026-01-31 10:00:00". Use "sql:SYSDATE" for an SQL expression.
+- "keep": true next to "row": for shared settings that other tests need too, or that the init schema may already have. testferry inserts such a row only when it is missing, and never deletes it. Use it when QA writes INSERT ... WHERE NOT EXISTS.
 - shared.seed: rows that several cases use, written once.
 - cleanup: extra DELETE statements for rows that the service itself writes. They run before the generated ones.
 - {"$file": "path/from/the/test/repository.json"}: use an existing file as request or expected body. Prefer this to copying a large body.

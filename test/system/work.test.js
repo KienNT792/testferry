@@ -162,6 +162,10 @@ test('[REQ-06] [REQ-09] finds every kind of mistake in a case file', (t) => {
     ['SYMBOL is longer than 10', (s) => s.cases[0].seed.push(change(order, { SYMBOL: 'ABCDEFGHIJK' }))],
     ['QUANTITY needs a number', (s) => s.cases[0].seed.push(change(order, { QUANTITY: 'many' }))],
     ['QUANTITY must not be null', (s) => s.cases[0].seed.push(change(order, { QUANTITY: null }))],
+    [
+      '"keep" needs the complete primary key of ACCOUNT',
+      (s) => s.cases[0].seed.push({ table: 'ACCOUNT', row: { TIER: 'X' }, keep: true }),
+    ],
     ['same primary key', (s) => s.cases[0].seed.push(order, order)],
     ['table NOTHING is not in the init schema', (s) => s.cases[0].seed.push({ table: 'NOTHING', row: {} })],
     ['case id 100001 is used twice', (s) => (s.cases[1].id = '100001')],

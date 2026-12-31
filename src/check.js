@@ -51,7 +51,9 @@ function checkSeed(pr, s, E, W) {
     for (const c of required(tab))
       if (row[c.name] === undefined && !(tab.pk.includes(c.name) && c.auto))
         E(`${w}: ${tn}.${c.name} is required`);
-    if (!tab.pk.length || tab.pk.some((k) => row[k] === undefined))
+    if (r.keep && (!tab.pk.length || tab.pk.some((k) => row[k] === undefined)))
+      E(`${w}: "keep" needs the complete primary key of ${tn} in the row`);
+    else if (!tab.pk.length || tab.pk.some((k) => row[k] === undefined))
       W(`${w}: ${tn} has no complete primary key in the row, so testferry writes no DELETE for it`);
     else {
       const k = `${tn}|${tab.pk.map((x) => row[x]).join('|')}`;
