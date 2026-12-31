@@ -193,7 +193,11 @@ async function connect(server, name, wanted = {}) {
       ...(r.content || []).map((c) => c.text || (c.resource && c.resource.text) || ''),
       r.content && r.content.length ? '' : JSON.stringify(r.structuredContent || ''),
     ].join('\n');
-    if (r.isError) fail(`MCP server ${name}: ${mask(text.trim()).slice(0, 500)}`);
+    if (r.isError) {
+      // The message of the database, not the query around it.
+      const errors = text.match(/\b(ORA|SP2|PLS)-\d+[^\n"]*/g);
+      fail(`MCP server ${name}: ${mask(errors ? errors.slice(0, 3).join('; ') : text.trim()).slice(0, 500)}`);
+    }
     return text;
   };
   try {
@@ -209,7 +213,7 @@ async function connect(server, name, wanted = {}) {
     return {
       tool: tool.name,
       query: async (text) => {
-        const why = writes(text.replace(/\bDBMS_XMLGEN\.GETXMLTYPE\(/g, 'GETXMLTYPE('), true);
+        const why = writes(text.replace(/\bDBMS_XMLGEN\.GETXML\(/g, 'GETXML('), true);
         if (why) throw new Error(`testferry built a query that is not read-only: ${why}`);
         return use(tool.name, { ...rowLimit(tool), ...(wanted.args || {}), [sql]: text });
       },

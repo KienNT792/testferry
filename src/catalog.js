@@ -14,17 +14,24 @@ const chunk = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) =
 
 // Each row comes back as hexadecimal text between marks. So it does not matter how a server prints a result, and a
 // cut or a changed character is noticed. "kind" becomes the name of the column.
-function wrap(kind, { fields, from, order }, first, last) {
+function wrap(kind, { fields, from, order, pieces = 10 }, first, last) {
   const text = fields.join(' || CHR(31) || ');
   return `SELECT 'TF.' || RN || '.' || C || '.' || R || '.' || P || '.' || N || '.' || RAWTOHEX(CONVERT(TO_CHAR(SUBSTR(T, (P - 1) * ${PIECE} + 1, ${PIECE})), 'AL32UTF8')) || '.' AS TF_${kind}
 FROM (SELECT T, R, P, N, ROW_NUMBER() OVER (ORDER BY R, P) RN, COUNT(*) OVER () C
   FROM (SELECT T, R, CEIL(LENGTH(T) / ${PIECE}) N
     FROM (SELECT ${text} T, ROW_NUMBER() OVER (ORDER BY ${order || fields.join(', ')}) R FROM ${from}))
-  JOIN (SELECT LEVEL P FROM DUAL CONNECT BY LEVEL <= 400) ON P <= N)
+  JOIN (SELECT LEVEL P FROM DUAL CONNECT BY LEVEL <= ${pieces}) ON P <= N)
 WHERE RN BETWEEN ${first} AND ${last}
 ORDER BY RN`;
 }
 const MARK = /TF\.(\d+)\.(\d+)\.(\d+)\.(\d+)\.(\d+)\.([\dA-F]*)\./gi;
+
+// Oracle does not always escape the text of a LONG. A bare "<" or "&" shows that it did not.
+const ENTITY = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+const plain = (t) =>
+  /<|&(?!(lt|gt|amp|quot|apos|#\d+);)/.test(t)
+    ? t
+    : t.replace(/&(?:#(\d+)|(\w+));/g, (m, n, name) => (n ? String.fromCodePoint(Number(n)) : ENTITY[name]));
 
 class Catalog {
   constructor(connection, { log = () => {} } = {}) {
@@ -74,21 +81,30 @@ class Catalog {
       out.push(...(await this.rows(kind, spec(list(part), part))));
     return out;
   }
-  // Columns of the type LONG can be read in plain SQL only through XML.
-  long(kind, tables, view, columns, where) {
+  // Columns of the type LONG can be read in plain SQL only through XML. The last column is the long one.
+  async long(kind, names, view, columns, where, size = 20) {
+    const out = [];
     const key = columns.slice(0, -1).join(', ');
-    const inner = (part) =>
-      `SELECT ${columns.join(', ')} FROM ${view} WHERE ${where(part)} ORDER BY ${key}`.replace(/'/g, "''");
-    return this.byName(
+    const xml = await this.byName(
       kind,
-      tables,
-      (l) => ({
-        fields: columns.map((c) => `X.${c}`),
-        from: `XMLTABLE('/ROWSET/ROW' PASSING DBMS_XMLGEN.GETXMLTYPE('${inner(l)}') COLUMNS ROW_NO FOR ORDINALITY, ${columns.map((c) => `${c} CLOB PATH '${c}'`).join(', ')}) X`,
-        order: 'X.ROW_NO',
-      }),
-      20,
+      names,
+      (l) => {
+        const inner = `SELECT ${columns.join(', ')} FROM ${view} WHERE ${where(l)} ORDER BY ${key}`;
+        return {
+          fields: [`DBMS_XMLGEN.GETXML('${inner.replace(/'/g, "''")}')`],
+          from: 'DUAL',
+          order: '1',
+          pieces: 5000,
+        };
+      },
+      size,
     );
+    for (const [text] of xml)
+      for (const [, row] of text.matchAll(/<ROW>([\s\S]*?)<\/ROW>/g))
+        out.push(
+          columns.map((c) => plain((new RegExp(`<${c}>([\\s\\S]*)</${c}>`).exec(row) || ['', ''])[1])),
+        );
+    return out;
   }
 
   async session() {
@@ -257,4 +273,4 @@ class Catalog {
   }
 }
 
-module.exports = { Catalog, SYSTEM, NAME, wrap };
+module.exports = { Catalog, SYSTEM, NAME, wrap, plain };
