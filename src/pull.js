@@ -109,7 +109,8 @@ class Pull {
           this.notes.push(
             `${n} lies in another database (link ${syn[4]}). Write a table or a fake for it by hand`,
           );
-        else if (!SYSTEM.test(syn[2])) {
+        else if (SYSTEM.test(syn[2])) this.system(syn[2], syn[3]);
+        else {
           if (syn[3] !== n) this.aliases.set(n, syn[3]);
           further.push([syn[3], why, syn[2]]);
         }
@@ -119,6 +120,12 @@ class Pull {
     }
     if (further.length) found.push(...(await this.resolve(further)));
     return found;
+  }
+  // Oracle's own packages and views. Not everybody may use all of them.
+  system(owner, name) {
+    if (/^(DBMS|UTL|CTX|OWA)_/.test(name) && name !== 'DBMS_STANDARD')
+      this.grants.add(`GRANT EXECUTE ON ${owner}.${name} TO PUBLIC;`);
+    else if (/^(G?V_\$|DBA_)/.test(name)) this.grants.add(`GRANT SELECT ON ${owner}.${q(name)} TO PUBLIC;`);
   }
   inInit(name) {
     return Boolean(this.init.find(name));
@@ -173,9 +180,7 @@ class Pull {
           `${name} uses ${rName} of another database (link ${link}). It will not compile without a fake`,
         );
       else if (SYSTEM.test(rOwner)) {
-        if (rType === 'PACKAGE' && !/^(STANDARD|DBMS_STANDARD)$/.test(rName))
-          this.grants.add(`GRANT EXECUTE ON ${rOwner}.${rName} TO PUBLIC;`);
-        if (rType === 'VIEW') this.grants.add(`GRANT SELECT ON ${rOwner}.${q(rName)} TO PUBLIC;`);
+        this.system(rOwner, rName);
       } else if (rType === 'SYNONYM') wanted.push([rName, why, rOwner === 'PUBLIC' ? '' : rOwner]);
       else if (rType !== 'NON-EXISTENT' && !(rOwner === owner && rName === name))
         wanted.push([rName, why, rOwner]);
@@ -385,7 +390,9 @@ class Pull {
     for (const o of this.sql) {
       const lines = o.text.split('\n');
       const at = (re) => lines.flatMap((l, i) => (re.test(l) ? [i + 1] : []));
-      const secrets = at(/\b\w*(passw|pwd|secret|token|api_?key)\w*\s*(:=|=>|=)\s*'[^']+'/i);
+      const secrets = at(
+        /\b\w*(passw|pwd|secret|token|api_?key)\w*\s*(?:(?:CONSTANT\s+)?\w+(?:\([^)]*\))?\s*)?(:=|=>|=)\s*'[^']+'/i,
+      );
       if (secrets.length || SECRET.some(([re]) => o.text.search(re) !== -1))
         out.push(
           `${o.kind} ${o.name} may contain a password or a key${secrets.length ? ` (line ${secrets.slice(0, 5).join(', ')})` : ''}`,
